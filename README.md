@@ -13,7 +13,10 @@ returns a verdict for each plant with treatment guidance.
 
 **Paper:** K. Badal, H. R. Talton, M. Light, X. Yuan, *"Hard-Negative Mining for
 Robust Tomato Leaf Disease Detection: A Browser-Deployable Cascade,"* IEEE
-ICMLA 2026. [Poster](docs/images/18_icmla2026_poster.jpg)
+ICMLA 2026, pp. 995–1002. [Read on IEEE Xplore](https://doi.org/10.1109/icmla69890.2026.00150) ·
+[Poster](docs/images/18_icmla2026_poster.jpg)
+
+The paper covers the first part of this project, cutting false alarms.
 
 ---
 
