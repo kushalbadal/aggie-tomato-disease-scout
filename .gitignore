@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+*.db
+models/**/*.onnx
+models/**/*.pt
+models/**/*.engine
+models/**/*_openvino_model/
+data/
+scans/
+runs/
+training/datasets/
+training/runs/
+*.log
+.env

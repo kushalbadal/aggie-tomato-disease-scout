@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Aggie — sim scout results</title>
+  <style>
+    :root { --bg:#0a1410; --ink:#eaf5d8; --ink-2:#a8c0a0; --ink-dim:#6c8466;
+            --accent:#d4ff3a; --pill:#0c1813; --border:rgba(212,255,58,.12); }
+    html,body{margin:0;background:var(--bg);color:var(--ink);
+      font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+    nav{display:flex;align-items:center;justify-content:space-between;
+      padding:10px 20px;border-bottom:1px solid var(--border);background:#0c1813}
+    nav a{color:var(--accent);text-decoration:none;font-size:12px;
+      padding:6px 10px;border:1px solid var(--border);border-radius:4px}
+    h1{font-size:18px;margin:0;color:var(--accent);font-weight:600}
+    main{padding:18px 22px;display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+    .run-card{background:#0c1813;border:1px solid var(--border);border-radius:6px;
+      overflow:hidden}
+    .run-cover{position:relative;background:#000;aspect-ratio:4/3;
+      display:flex;align-items:center;justify-content:center}
+    .run-cover img{width:100%;height:100%;object-fit:cover;display:block}
+    .run-empty{color:var(--ink-dim);font-size:11px}
+    .run-body{padding:10px 12px}
+    .run-title{font-size:12px;font-weight:600;color:var(--accent);
+      margin-bottom:4px;font-family:'JetBrains Mono',monospace}
+    .run-stat{color:var(--ink-2);font-size:11px;line-height:1.5}
+    .run-cls{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+    .cls-pill{background:#1a2a1c;border:1px solid var(--border);border-radius:3px;
+      padding:2px 6px;font-size:10px;color:var(--ink-2)}
+    .cls-pill .n{color:var(--accent);font-weight:600}
+    .hero{padding:8px 20px;font-size:11px;color:var(--ink-2);
+      background:#0c1813;border-bottom:1px solid var(--border)}
+    .hero b{color:var(--accent)}
+    .contact{margin:18px 22px;border:1px solid var(--border);border-radius:6px;
+      overflow:hidden}
+    .contact img{width:100%;display:block}
+    .contact-cap{padding:10px 14px;background:#0c1813;color:var(--ink-2);font-size:11px}
+  </style>
+</head>
+<body>
+<nav>
+  <h1>Sim scout results</h1>
+  <a href="/dashboard/">← Dashboard</a>
+</nav>
+
+<div class="hero">
+  Latest N=3 controlled disease-texture experiment:
+  <b>100% framing (24/24 viewpoints)</b> · cascade fire rate
+  <b>78.2 ± 2.9%</b> · blight/healthy texture signal
+  <b>10.9 ± 5.9×</b>
+</div>
+
+<div class="contact">
+  <img src="/deliverables/figures/contact_sheet.png" alt="contact sheet">
+  <div class="contact-cap">
+    2×2 contact sheet — each tile shows one plant's best-framed scan
+    with per-leaf bounding boxes and the majority disease vote.
+  </div>
+</div>
+
+<h2 style="margin:18px 22px 8px 22px;font-size:14px;color:var(--accent);
+  font-weight:600">Recent runs</h2>
+<main id="runsGrid">
+  <div class="run-card"><div class="run-body run-empty">Loading…</div></div>
+</main>
+
+<script>
+async function loadRuns() {
+  const grid = document.getElementById('runsGrid');
+  let runs = [];
+  try {
+    const r = await fetch('/api/sim_runs?limit=12');
+    runs = await r.json();
+  } catch (e) {
+    grid.innerHTML = '<div class="run-card"><div class="run-body run-empty">' +
+      'backend unreachable</div></div>';
+    return;
+  }
+  if (!runs || runs.length === 0) {
+    grid.innerHTML = '<div class="run-card"><div class="run-body run-empty">' +
+      'No sim runs yet — run sim/scout_sim_rl_field.py</div></div>';
+    return;
+  }
+  grid.innerHTML = '';
+  for (const run of runs) {
+    const cover = run.sample_url
+      ? `<img src="${run.sample_url}" loading="lazy" alt="${run.name}">`
+      : '<div class="run-empty">no frames</div>';
+    const clsPills = Object.entries(run.class_counts || {})
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([cls, n]) =>
+        `<span class="cls-pill">${cls.replace(/_/g, ' ')} <span class="n">${n}</span></span>`)
+      .join('');
+    const topClass = run.top_class
+      ? `<div style="color:var(--accent);font-weight:600">${run.top_class.replace(/_/g, ' ')}</div>`
+      : '';
+    const card = document.createElement('div');
+    card.className = 'run-card';
+    card.innerHTML = `
+      <div class="run-cover">${cover}</div>
+      <div class="run-body">
+        <div class="run-title">${run.name}</div>
+        <div class="run-stat">${run.viewpoints} viewpoints · ${run.n_frames} frames</div>
+        <div class="run-stat">${run.n_diag_frames}/${run.n_frames} diagnosed · ${run.n_leaves} leaves classified</div>
+        ${topClass}
+        <div class="run-cls">${clsPills}</div>
+      </div>`;
+    grid.appendChild(card);
+  }
+}
+loadRuns();
+</script>
+</body>
+</html>

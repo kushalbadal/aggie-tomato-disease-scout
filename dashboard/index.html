@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aggie · Mission Control</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4ff3a' stroke-width='1.8'%3E%3Cpath d='M4 16 L4 10 L8 10 L8 6 L16 6 L16 10 L20 10 L20 16'/%3E%3Ccircle cx='7' cy='18' r='1.5'/%3E%3Ccircle cx='17' cy='18' r='1.5'/%3E%3Cpath d='M12 6 L12 3'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Aggie Mission Control — design system
+   ============================================================ */
+:root{
+  --bg:#050b08;        --bg-2:#081109;
+  --panel:#0c1812;     --panel-2:#102015;   --panel-3:#15291c;
+  --ink:#eef4ea;       --ink-2:#c0d0bb;     --ink-dim:#76876f;
+  --line:#16251c;      --line-2:#22392a;    --line-3:#2e4d36;
+  --accent:#d4ff3a;    --accent-dim:#8fa82a; --accent-soft:rgba(212,255,58,.12);
+  --cyan:#3ddcff;      --leaf:#7fb069;
+  --danger:#ff5a5f;    --warn:#ffb740;      --ok:#4ade80;     --pest:#ff9f6b;
+  --r-sm:6px; --r-md:10px; --r-lg:14px;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+  --mono:'JetBrains Mono',monospace;
+  --serif:'Instrument Serif',serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(1100px 500px at 12% -8%, rgba(212,255,58,.055), transparent 60%),
+    radial-gradient(900px 600px at 105% 110%, rgba(61,220,255,.045), transparent 55%),
+    linear-gradient(180deg,var(--bg-2),var(--bg) 320px);
+  color:var(--ink);font-family:'Inter',sans-serif;
+  -webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#1d3326;border-radius:5px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#2e4d36;background-clip:content-box}
+::selection{background:rgba(212,255,58,.25)}
+
+/* ---------- shared components ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:8px 14px;background:var(--panel-2);color:var(--ink-2);
+  border:1px solid var(--line-2);border-radius:var(--r-sm);cursor:pointer;
+  font-family:var(--mono);font-size:10px;letter-spacing:1.2px;
+  text-transform:uppercase;font-weight:500;text-decoration:none;
+  transition:border-color .15s,color .15s,background .15s,box-shadow .15s;
+  white-space:nowrap;
+}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{
+  background:linear-gradient(180deg,#e2ff63,#c8f128);color:#0a1208;border:none;font-weight:700;
+  box-shadow:0 0 0 1px rgba(212,255,58,.4),0 4px 14px rgba(212,255,58,.13);
+}
+.btn.primary:hover{box-shadow:0 0 0 1px rgba(212,255,58,.7),0 4px 18px rgba(212,255,58,.3);color:#0a1208}
+.btn.danger{border-color:rgba(255,90,95,.5);color:var(--danger)}
+.btn.danger:hover{background:rgba(255,90,95,.12);border-color:var(--danger);color:var(--danger)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+.pill,.conn-pill{
+  display:flex;align-items:center;gap:7px;color:var(--ink-dim);
+  padding:5px 11px;border-radius:100px;background:var(--panel);
+  border:1px solid var(--line);font-family:var(--mono);
+  font-size:10px;letter-spacing:1.2px;white-space:nowrap;
+  transition:color .2s,border-color .2s;
+}
+.pill .dot,.conn-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--ink-dim);flex-shrink:0}
+.pill.live,.conn-pill.live{color:var(--ok);border-color:rgba(74,222,128,.35)}
+.pill.live .dot,.conn-pill.live .dot{background:var(--ok);box-shadow:0 0 8px var(--ok);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+.card{
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line-2);border-radius:var(--r-md);
+}
+.section-head{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--line);
+}
+.section-title{
+  font-family:var(--mono);font-size:10px;letter-spacing:2px;
+  color:var(--accent);text-transform:uppercase;font-weight:600;
+  display:flex;align-items:center;gap:8px;
+}
+.section-title::before{content:"";width:5px;height:5px;background:var(--accent);border-radius:50%;box-shadow:0 0 6px var(--accent)}
+.section-meta{font-family:var(--mono);font-size:9px;color:var(--ink-dim);letter-spacing:1.5px;text-align:right}
+
+input[type="text"]{
+  background:var(--bg-2);color:var(--ink);
+  border:1px solid var(--line-2);border-radius:var(--r-sm);
+  padding:8px 11px;font-family:inherit;font-size:12px;
+  transition:border-color .15s,box-shadow .15s;
+}
+input[type="text"]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(212,255,58,.08)}
+input::placeholder{color:#56654f}
+select{
+  background:var(--bg-2);color:var(--ink);
+  border:1px solid var(--line-2);border-radius:var(--r-sm);
+  padding:8px 10px;font-family:var(--mono);font-size:11px;cursor:pointer;
+  transition:border-color .15s;
+}
+select:focus{outline:none;border-color:var(--accent)}
+
+/* ============================================================
+   Nav
+   ============================================================ */
+.nav{
+  display:flex;align-items:center;gap:22px;
+  padding:0 22px;height:62px;flex-shrink:0;
+  border-bottom:1px solid var(--line);
+  background:rgba(8,17,9,.85);backdrop-filter:blur(10px);
+  position:relative;z-index:40;
+}
+.nav-brand{display:flex;align-items:center;gap:12px}
+.nav-logo{
+  width:36px;height:36px;border:1px solid var(--accent);border-radius:8px;
+  display:grid;place-items:center;
+  background:radial-gradient(circle,rgba(212,255,58,.18),transparent 72%);
+  box-shadow:inset 0 0 12px rgba(212,255,58,.08);
+}
+.nav-name{font-family:var(--serif);font-size:23px;letter-spacing:-.3px;line-height:1}
+.nav-name em{color:var(--accent);font-style:italic}
+.nav-tag{font-family:var(--mono);font-size:8.5px;color:var(--ink-dim);letter-spacing:2.4px;text-transform:uppercase;margin-top:3px}
+
+.view-tabs{
+  display:flex;gap:2px;background:var(--panel);border:1px solid var(--line-2);
+  border-radius:9px;padding:3px;
+}
+.view-tab{
+  padding:7px 18px;border-radius:7px;border:none;background:transparent;
+  color:var(--ink-dim);cursor:pointer;font-family:var(--mono);
+  font-size:10px;letter-spacing:1.6px;text-transform:uppercase;font-weight:600;
+  transition:color .15s,background .15s;display:flex;align-items:center;gap:7px;
+}
+.view-tab:hover{color:var(--ink-2)}
+.view-tab.active{
+  background:linear-gradient(180deg,#e2ff63,#c8f128);color:#0a1208;
+  box-shadow:0 2px 10px rgba(212,255,58,.22);
+}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:9px}
+
+/* ============================================================
+   Mission bar
+   ============================================================ */
+.mission-bar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:9px 22px;flex-shrink:0;
+  background:rgba(12,24,18,.6);border-bottom:1px solid var(--line);
+}
+.mb-group{
+  display:flex;align-items:center;gap:8px;
+  padding:5px 10px;border-radius:var(--r-md);
+  background:rgba(0,0,0,.22);border:1px solid var(--line);
+}
+.mb-label{
+  font-family:var(--mono);font-size:8.5px;color:var(--ink-dim);
+  letter-spacing:2px;text-transform:uppercase;margin-right:2px;
+}
+.mb-spacer{flex:1}
+.mission-bar input[type="text"]{padding:6px 10px;font-size:11px}
+.mission-bar select{padding:6px 9px;font-size:10.5px}
+.mission-bar .btn{padding:7px 12px}
+#farmerName{width:150px}
+#fieldLabel{
+  font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--ink-2);
+  max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* ============================================================
+   Cascade strip (live system ticker)
+   ============================================================ */
+.cascade-strip{
+  display:flex;flex-wrap:wrap;gap:7px;align-items:center;
+  padding:7px 22px;flex-shrink:0;
+  background:rgba(5,11,8,.7);border-bottom:1px solid var(--line);
+  font-family:var(--mono);font-size:10.5px;color:var(--ink-2);
+}
+.tk-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:5px;
+  background:var(--panel);border:1px solid var(--line-2);
+  white-space:nowrap;line-height:1.4;
+}
+.tk-chip::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--ink-dim);flex-shrink:0}
+.tk-chip.t-brand{border-color:rgba(212,255,58,.4);color:var(--accent);font-weight:600}
+.tk-chip.t-brand::before{background:var(--accent);box-shadow:0 0 5px var(--accent)}
+.tk-chip.t-cyan{color:var(--cyan)}   .tk-chip.t-cyan::before{background:var(--cyan)}
+.tk-chip.t-lime{color:var(--accent)} .tk-chip.t-lime::before{background:var(--accent)}
+.tk-chip.t-leaf{color:#82d268}       .tk-chip.t-leaf::before{background:#82d268}
+.tk-chip.t-dim{color:var(--ink-dim)}
+
+/* ============================================================
+   Views
+   ============================================================ */
+.main{flex:1;min-height:0;position:relative}
+.view{display:none;height:100%}
+.view.active{display:block;animation:viewIn .22s ease}
+@keyframes viewIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- Operations layout ---------- */
+.ops-grid{
+  display:grid;grid-template-columns:318px minmax(0,1fr) 332px;
+  gap:1px;background:var(--line);height:100%;
+}
+.col{background:var(--bg-2);overflow-y:auto;overflow-x:hidden;padding:16px;display:flex;flex-direction:column;gap:14px;min-height:0}
+
+/* Aggie 3D stage */
+.aggie-stage{
+  aspect-ratio:1;border:1px solid var(--line-2);border-radius:var(--r-md);
+  position:relative;overflow:hidden;flex-shrink:0;
+  background:linear-gradient(180deg,#10231a 0%,#081109 100%);
+}
+.aggie-stage canvas{display:block;width:100%;height:100%}
+.state-chip{
+  font-family:var(--mono);font-size:9px;letter-spacing:1.6px;
+  color:var(--accent);background:var(--accent-soft);
+  border:1px solid rgba(212,255,58,.3);border-radius:4px;padding:3px 9px;
+}
+
+/* mini map */
+.mini-map-wrap{
+  aspect-ratio:1;border:1px solid var(--line-2);border-radius:var(--r-md);
+  overflow:hidden;cursor:pointer;position:relative;flex-shrink:0;background:#050b08;
+  transition:border-color .15s;
+}
+.mini-map-wrap:hover{border-color:var(--line-3)}
+.mini-map-wrap canvas{display:block;width:100%;height:100%}
+.mini-map-hint{
+  position:absolute;right:8px;bottom:8px;padding:3px 8px;border-radius:4px;
+  background:rgba(0,0,0,.55);color:var(--ink-dim);font-family:var(--mono);
+  font-size:8.5px;letter-spacing:1.2px;text-transform:uppercase;
+}
+.mini-map-wrap:hover .mini-map-hint{color:var(--accent)}
+
+/* stats */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat-card{
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line-2);border-radius:var(--r-sm);
+  padding:12px 14px;position:relative;overflow:hidden;
+}
+.stat-card::after{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:0 2px 2px 0;
+  background:var(--ink-dim);opacity:.55;
+}
+.stat-card.s-ok::after{background:var(--ok)}
+.stat-card.s-bad::after{background:var(--danger)}
+.stat-card.s-warn::after{background:var(--warn)}
+.stat-card .k{font-family:var(--mono);font-size:8.5px;letter-spacing:1.6px;color:var(--ink-dim);text-transform:uppercase}
+.stat-card .v{font-family:var(--serif);font-style:italic;font-size:30px;letter-spacing:-.5px;line-height:1;margin-top:7px}
+.stat-card .v.ac{color:var(--ok)}
+.stat-card .v.dg{color:var(--danger)}
+.stat-card .v.wn{color:var(--warn)}
+
+/* project status */
+#projStatusList{
+  background:rgba(0,0,0,.28);border:1px solid var(--line-2);
+  border-radius:var(--r-sm);padding:10px 12px;font-family:var(--mono);
+  font-size:11px;line-height:1.65;color:var(--ink-2);
+}
+
+/* ---------- Live feed ---------- */
+.feed-wrap{
+  background:#000;border:1px solid var(--line-2);border-radius:var(--r-md);
+  position:relative;overflow:hidden;min-height:240px;width:100%;
+  display:flex;justify-content:center;align-items:center;
+  flex-shrink:0;transition:box-shadow .3s;
+}
+/* HUD corner brackets */
+.feed-wrap::before,.feed-wrap::after{
+  content:"";position:absolute;width:22px;height:22px;z-index:2;pointer-events:none;
+  border:1.5px solid rgba(212,255,58,.4);
+}
+.feed-wrap::before{top:8px;left:8px;border-right:none;border-bottom:none;border-radius:4px 0 0 0}
+.feed-wrap::after{bottom:8px;right:8px;border-left:none;border-top:none;border-radius:0 0 4px 0}
+.feed-img{max-width:100%;max-height:72vh;display:none}
+.feed-img.live{display:block}
+.feed-wrap.native-size{overflow:auto;align-items:flex-start;justify-content:flex-start}
+.feed-wrap.native-size .feed-img{max-width:none;max-height:none}
+.feed-wrap.border-healthy{box-shadow:inset 0 0 0 5px var(--ok)}
+.feed-wrap.border-disease{box-shadow:inset 0 0 0 5px var(--danger);animation:pulse-border 1s 3}
+.feed-wrap.border-gray{box-shadow:none}
+@keyframes pulse-border{0%,100%{box-shadow:inset 0 0 0 5px var(--danger)}50%{box-shadow:inset 0 0 0 5px rgba(255,90,95,.3)}}
+
+.feed-empty{
+  text-align:center;color:var(--ink-dim);font-family:var(--mono);
+  font-size:11px;letter-spacing:1.4px;line-height:2;padding:42px 30px;
+  background:
+    linear-gradient(rgba(212,255,58,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(212,255,58,.025) 1px,transparent 1px);
+  background-size:26px 26px;width:100%;
+}
+.feed-empty em{
+  color:var(--ink);font-family:var(--serif);font-style:italic;
+  font-size:22px;letter-spacing:-.3px;
+}
+.feed-empty .hot{color:var(--accent)}
+.feed-empty.hidden{display:none}
+
+.feed-overlay-label{
+  position:absolute;top:12px;left:40px;
+  padding:6px 12px;font-family:var(--mono);font-size:11px;
+  font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
+  border-radius:4px;z-index:3;opacity:0;transition:opacity .2s;
+}
+.feed-overlay-label.healthy{background:rgba(74,222,128,.92);color:#0a1410;opacity:1}
+.feed-overlay-label.disease{background:rgba(255,90,95,.92);color:#fff;opacity:1}
+.feed-overlay-label.uncertain{background:rgba(122,140,120,.85);color:#0a1410;opacity:1}
+
+.inference-pill{
+  position:absolute;top:12px;right:12px;
+  padding:5px 10px;background:rgba(5,11,8,.78);backdrop-filter:blur(6px);
+  border:1px solid var(--line-2);border-radius:100px;
+  font-family:var(--mono);font-size:9px;letter-spacing:1.2px;
+  color:var(--ink-dim);z-index:3;
+}
+.hud-btn{
+  padding:6px 11px;background:rgba(5,11,8,.72);color:#dde8d8;
+  border:1px solid rgba(255,255,255,.18);border-radius:6px;
+  cursor:pointer;font-size:11px;font-family:'Inter',sans-serif;
+  backdrop-filter:blur(5px);transition:border-color .15s,color .15s;
+}
+.hud-btn:hover{border-color:var(--accent);color:var(--accent)}
+.server-latency-pill{
+  padding:5px 11px;background:rgba(5,11,8,.72);color:var(--cyan);
+  font-size:10.5px;font-weight:600;border-radius:6px;letter-spacing:.5px;
+  border:1px solid rgba(61,220,255,.4);font-family:var(--mono);
+  backdrop-filter:blur(5px);
+}
+
+/* status badges under the feed */
+.status-badge{
+  padding:7px 12px;background:var(--panel);
+  border:1px solid var(--line-2);border-radius:var(--r-sm);
+  font-family:var(--mono);font-size:11px;letter-spacing:.3px;
+}
+#liveDetStats{border-color:rgba(61,220,255,.3);color:var(--cyan)}
+#prescreenBadge{border-color:#82d268;color:#82d268}
+
+/* ---------- Manual control ---------- */
+#manualControl{
+  padding:12px 14px;background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line-2);border-radius:var(--r-md);
+  font-family:var(--mono);font-size:11px;color:var(--ink-2);user-select:none;
+  flex-shrink:0;
+}
+.mctl-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mctl-head .t{color:var(--accent);letter-spacing:1.6px;font-size:10px;text-transform:uppercase;font-weight:600}
+.mctl-head .h{color:var(--ink-dim);font-size:9.5px}
+.mctl-pad{
+  display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,42px);
+  gap:6px;justify-content:center;
+}
+.mctl{
+  background:rgba(212,255,58,.07);
+  border:1px solid rgba(212,255,58,.3);
+  color:var(--accent);border-radius:8px;cursor:pointer;
+  font-size:16px;font-family:inherit;padding:0;
+  transition:background .08s,box-shadow .08s;
+}
+.mctl:hover{background:rgba(212,255,58,.16)}
+.mctl.active{background:rgba(212,255,58,.45);box-shadow:0 0 10px rgba(212,255,58,.5);color:#0a1208}
+.mctl:disabled{opacity:.35;cursor:not-allowed}
+.mctl.stop{background:rgba(255,90,95,.14);border-color:rgba(255,90,95,.55);color:var(--danger)}
+.mctl.stop:hover{background:rgba(255,90,95,.28)}
+.mctl-key{display:block;font-size:8px;color:inherit;opacity:.55;letter-spacing:1px;margin-top:1px}
+
+/* ---------- Detection log ---------- */
+.detection-table{
+  background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-sm);
+  overflow-y:auto;max-height:300px;flex-shrink:0;
+}
+.dt-row{
+  display:grid;grid-template-columns:52px 96px 1fr 58px;gap:10px;
+  padding:9px 14px;border-bottom:1px solid var(--line);align-items:center;
+  animation:slideIn .25s ease;
+}
+.dt-row:last-child{border-bottom:0}
+.dt-time{font-family:var(--mono);font-size:9px;color:var(--ink-dim)}
+.dt-tag{
+  display:inline-block;font-family:var(--mono);font-size:8px;
+  padding:3px 7px;letter-spacing:1px;text-transform:uppercase;
+  font-weight:700;text-align:center;border-radius:3px;
+}
+.dt-tag.healthy{background:rgba(74,222,128,.14);color:var(--ok)}
+.dt-tag.disease{background:rgba(255,90,95,.16);color:var(--danger)}
+.dt-tag.weed{background:rgba(255,183,64,.16);color:var(--warn)}
+.dt-tag.pest{background:rgba(255,159,107,.18);color:var(--pest)}
+.dt-msg{font-size:12px;color:var(--ink)}
+.dt-msg .label{color:var(--ink-dim);font-family:var(--mono);font-size:10px;margin-left:6px}
+.dt-conf{font-family:var(--mono);font-size:11px;color:var(--ink-dim);text-align:right}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+
+/* ---------- Chat ---------- */
+.chat-wrap{
+  display:flex;flex-direction:column;flex:1;
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line-2);border-radius:var(--r-md);overflow:hidden;min-height:260px;
+}
+.chat-history{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:11px}
+.bubble{
+  max-width:86%;padding:9px 13px;border-radius:10px;font-size:12.5px;line-height:1.5;
+  animation:slideIn .25s ease;
+}
+.bubble.user{align-self:flex-end;background:var(--leaf);color:#0a1410;border-bottom-right-radius:3px}
+.bubble.aggie{align-self:flex-start;background:var(--panel-3);color:var(--ink);border-bottom-left-radius:3px;border:1px solid var(--line-2)}
+.bubble.aggie .who{font-family:var(--mono);font-size:8px;letter-spacing:1.6px;color:var(--accent);text-transform:uppercase;margin-bottom:4px}
+.bubble.system{
+  align-self:center;font-family:var(--mono);font-size:9px;color:var(--ink-dim);
+  letter-spacing:1.4px;text-transform:uppercase;background:transparent;padding:4px 12px;
+}
+.quick-chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line);background:rgba(0,0,0,.2)}
+.chip{
+  padding:6px 12px;background:var(--panel);color:var(--ink-2);
+  border:1px solid var(--line-2);border-radius:100px;
+  font-family:var(--mono);font-size:9px;letter-spacing:1.1px;
+  text-transform:uppercase;cursor:pointer;transition:border-color .15s,color .15s;
+}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chat-input{display:flex;gap:8px;padding:11px;border-top:1px solid var(--line);background:rgba(0,0,0,.25)}
+.chat-input input{flex:1;font-size:12.5px}
+.chat-input button{
+  padding:9px 16px;background:linear-gradient(180deg,#e2ff63,#c8f128);color:#0a1208;
+  border:none;border-radius:var(--r-sm);font-family:var(--mono);font-size:10px;
+  letter-spacing:1.4px;text-transform:uppercase;font-weight:700;cursor:pointer;
+}
+.chat-input button:hover{box-shadow:0 0 12px rgba(212,255,58,.35)}
+
+/* ============================================================
+   Field-map view
+   ============================================================ */
+.map-grid{
+  display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;
+  height:100%;overflow-y:auto;padding:20px 24px;
+}
+.map-stage{
+  background:#000;border:1px solid var(--line-2);border-radius:var(--r-md);
+  position:relative;overflow:hidden;aspect-ratio:1;max-height:calc(100vh - 240px);
+  margin:0 auto;width:100%;max-width:calc(100vh - 240px);
+}
+#mapCanvas{display:block;width:100%;height:100%}
+.map-side{display:flex;flex-direction:column;gap:12px;min-height:0}
+.kv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv-card{background:var(--panel);border:1px solid var(--line-2);border-radius:var(--r-sm);padding:11px 13px}
+.kv-card .k{font-family:var(--mono);font-size:8.5px;letter-spacing:1.6px;color:var(--ink-dim);text-transform:uppercase}
+.kv-card .v{font-family:var(--mono);font-size:14px;color:var(--ink);margin-top:6px;letter-spacing:.3px}
+#plantsList{
+  background:rgba(0,0,0,.28);border:1px solid var(--line-2);border-radius:var(--r-sm);
+  padding:10px 12px;font-family:var(--mono);font-size:11px;line-height:1.7;
+  overflow-y:auto;max-height:300px;
+}
+.plant-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0}
+.legend{
+  display:flex;flex-wrap:wrap;gap:12px;font-family:var(--mono);font-size:9.5px;
+  color:var(--ink-dim);letter-spacing:.8px;padding:10px 2px 0;
+}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* ============================================================
+   Runs view
+   ============================================================ */
+.runs-page{height:100%;overflow-y:auto;padding:24px}
+.runs-inner{max-width:1020px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.intro-card{
+  display:grid;grid-template-columns:1fr 1fr;gap:14px;
+  padding:16px 18px;font-size:12px;color:var(--ink-2);line-height:1.65;
+}
+.intro-card .mode-d{padding-left:12px;border-left:2px solid}
+.intro-card .mode-d b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:3px}
+.intro-card .pre-d{border-color:#82d268}.intro-card .pre-d b{color:#82d268}
+.intro-card .full-d{border-color:var(--pest)}.intro-card .full-d b{color:var(--pest)}
+#runsList{display:flex;flex-direction:column;gap:8px;font-family:var(--mono);font-size:12px}
+#runsResult{
+  margin-top:4px;font-size:11px;color:var(--ink-2);font-family:var(--mono);
+  background:rgba(0,0,0,.3);border:1px solid var(--line-2);border-radius:var(--r-sm);
+  padding:10px 12px;display:none;
+}
+.history-btn{
+  padding:7px 13px;background:var(--panel-2);color:var(--ink-2);
+  border:1px solid var(--line-2);border-radius:var(--r-sm);cursor:pointer;
+  font-family:var(--mono);font-size:9px;letter-spacing:1.2px;text-transform:uppercase;
+  transition:border-color .15s,color .15s;
+}
+.history-btn:hover{border-color:var(--accent);color:var(--accent)}
+.history-btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+
+/* ============================================================
+   Modals
+   ============================================================ */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(3,8,5,.82);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;z-index:100;
+}
+.modal-bg.open{display:flex}
+.modal{
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));
+  border:1px solid var(--line-3);border-radius:var(--r-lg);
+  padding:24px;width:440px;max-width:92vw;max-height:92vh;overflow-y:auto;
+  box-shadow:var(--shadow);animation:modalIn .18s ease;
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.modal h3{
+  font-family:var(--mono);font-size:11px;letter-spacing:2.2px;
+  color:var(--accent);text-transform:uppercase;margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.modal h3::before{content:"";width:5px;height:5px;background:var(--accent);border-radius:50%;box-shadow:0 0 6px var(--accent)}
+.modal .row{display:flex;flex-direction:column;gap:5px;margin-bottom:13px}
+.modal label{font-family:var(--mono);font-size:9px;letter-spacing:1.6px;color:var(--ink-dim);text-transform:uppercase}
+.modal .map-placeholder{
+  background:var(--bg-2);border:1px dashed var(--line-3);border-radius:var(--r-sm);
+  padding:26px;text-align:center;color:var(--ink-dim);
+  font-family:var(--mono);font-size:10px;letter-spacing:1.2px;
+}
+.modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* test-image modal internals */
+.ti-desc{font-size:12.5px;color:var(--ink-dim);margin-bottom:12px;line-height:1.6}
+.ti-desc b{color:var(--ink-2)}
+.ti-modes{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.ti-mode{
+  flex:1;min-width:190px;display:flex;align-items:flex-start;gap:8px;cursor:pointer;
+  padding:9px 11px;border:1px solid var(--line-2);border-radius:var(--r-sm);
+  background:rgba(0,0,0,.2);transition:border-color .15s,background .15s;
+}
+.ti-mode:hover{border-color:var(--line-3)}
+.ti-mode:has(input:checked){border-color:rgba(212,255,58,.55);background:var(--accent-soft)}
+.ti-mode input{accent-color:var(--accent);margin-top:3px}
+.ti-mode .tt{font-size:13px;font-weight:600}
+.ti-mode .td{color:var(--ink-dim);display:block;font-size:11px;margin-top:3px;line-height:1.45}
+.ti-toggles{
+  display:flex;flex-wrap:wrap;gap:13px;align-items:center;margin-bottom:11px;
+  font-size:12px;color:var(--ink-2);padding:9px 12px;
+  background:rgba(0,0,0,.25);border-radius:var(--r-sm);border:1px solid var(--line-2);
+}
+.ti-toggles label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.ti-toggles input[type="checkbox"]{accent-color:var(--accent)}
+.ti-toggles .note{color:var(--ink-dim);font-size:10.5px}
+.ti-drop{
+  border:2px dashed rgba(212,255,58,.35);border-radius:var(--r-md);
+  padding:34px;text-align:center;color:var(--ink-dim);cursor:pointer;
+  margin-bottom:12px;font-size:14px;transition:border-color .15s,background .15s;
+}
+.ti-drop:hover{border-color:rgba(212,255,58,.7);background:rgba(212,255,58,.04)}
+.ti-legend{
+  display:flex;flex-wrap:wrap;gap:13px;font-size:11.5px;color:var(--ink-dim);
+  margin-bottom:10px;font-family:var(--mono);
+}
+.ti-legend i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+#testImgResult{
+  font-family:var(--mono);font-size:13px;background:rgba(0,0,0,.35);
+  padding:12px 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);
+  line-height:1.65;min-height:56px;
+}
+
+/* capabilities modal list */
+#capList{font-family:var(--mono);font-size:12px;line-height:1.75;margin:4px 0 16px}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media(max-width:1320px){
+  .ops-grid{grid-template-columns:280px minmax(0,1fr) 300px}
+}
+@media(max-width:1100px){
+  body{overflow:auto}
+  .main{min-height:auto}
+  .view.active{height:auto}
+  .ops-grid{grid-template-columns:1fr;height:auto}
+  .map-grid{grid-template-columns:1fr;height:auto}
+  .intro-card{grid-template-columns:1fr}
+  .nav{flex-wrap:wrap;height:auto;padding:10px 16px}
+  .nav-right{margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================ NAV ============================ -->
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-logo">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#d4ff3a" stroke-width="1.6">
+        <path d="M4 16 L4 10 L8 10 L8 6 L16 6 L16 10 L20 10 L20 16"/>
+        <circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>
+        <path d="M12 6 L12 3"/>
+      </svg>
+    </div>
+    <div>
+      <div class="nav-name">Agg<em>ie</em></div>
+      <div class="nav-tag">Mission Control</div>
+    </div>
+  </div>
+
+  <div class="view-tabs" role="tablist">
+    <button class="view-tab active" data-view="ops">⌖ Operations</button>
+    <button class="view-tab" data-view="map">🗺 Field Map</button>
+    <button class="view-tab" data-view="runs">📂 Scout Runs</button>
+  </div>
+
+  <div class="nav-right">
+    <div class="pill" id="phoneConn"><span class="dot"></span><span id="phoneText">No phone</span></div>
+    <div class="pill" id="robotPill"><span class="dot"></span><span id="robotText">Robot offline</span></div>
+    <div class="pill" id="batteryPill" style="display:none"><span id="batteryIcon">🔋</span><span id="batteryText">--%</span></div>
+    <div class="pill" id="serverConn"><span class="dot"></span><span id="serverText">Connecting…</span></div>
+  </div>
+</nav>
+
+<!-- ======================== MISSION BAR ======================== -->
+<div class="mission-bar">
+  <div class="mb-group">
+    <span class="mb-label">Operator</span>
+    <input type="text" id="farmerName" placeholder="Farmer name" maxlength="50">
+    <button class="btn" id="fieldBtn">📍 Field</button>
+    <span id="fieldLabel">No field set</span>
+  </div>
+
+  <div class="mb-group">
+    <span class="mb-label">Robot</span>
+    <select id="robotMode">
+      <option value="ap">AP · 192.168.12.1</option>
+      <option value="sta">STA · custom IP</option>
+    </select>
+    <input type="text" id="robotIp" placeholder="192.168.1.42" style="display:none;width:124px">
+    <button class="btn primary" id="scoutBtn">🤖 Connect Aggie</button>
+    <button class="btn danger" id="disconnectBtn" style="display:none">Disconnect</button>
+    <select id="scoutPattern" style="display:none"
+            title="Scout pattern. 'field_auto' = MULTI-ROW autonomous (row scout chained with autonomous U-turns into adjacent rows). 'row' = single row. 'multi' = open-area greedy. 'single' = one plant.">
+      <option value="field_auto" selected>field auto (multi-row, autonomous U-turns) ⭐</option>
+      <option value="row">row (single autonomous row, no fixed budget)</option>
+      <option value="single">single plant (adaptive close-up)</option>
+      <option value="multi">multi plant (open area, greedy nearest)</option>
+      <option value="still">still (no walking — capture only)</option>
+      <option value="column">column (2-pass aisle, hardcoded)</option>
+      <option value="field">field (multi-row, map-driven)</option>
+      <option value="demo">demo (open-loop)</option>
+    </select>
+    <select id="scoutMap" style="display:none" title="Field-map JSON in sim/scout/example_maps/">
+      <option value="single_row">single_row.json</option>
+      <option value="test_4row">test_4row.json</option>
+    </select>
+    <button class="btn primary" id="startScoutBtn" style="display:none">▶ Start scout</button>
+    <button class="btn danger" id="cancelScoutBtn" style="display:none">■ Cancel</button>
+  </div>
+
+  <div class="mb-spacer"></div>
+
+  <div class="mb-group">
+    <span class="mb-label">Tools</span>
+    <button class="btn" id="testImgBtn" type="button">🔬 Test image</button>
+    <button class="btn" id="capBtn" type="button">⚙ Capabilities</button>
+    <a class="btn" id="prototypeBtn" href="/dashboard/prototype.html">🎬 3D Prototype</a>
+    <a class="btn" id="simResultsBtn" href="/dashboard/sim.html">🌿 Sim Results</a>
+  </div>
+  <input type="file" id="testImgInput" accept="image/*" style="display:none">
+</div>
+
+<!-- ===================== CASCADE STRIP ===================== -->
+<div class="cascade-strip" id="projTicker">
+  <span class="tk-chip t-brand" id="tkProj">Aggie</span>
+  <span class="tk-chip" id="tkRobot">Robot: …</span>
+  <span class="tk-chip t-cyan" id="tkDetector">Stage 1: …</span>
+  <span class="tk-chip t-lime" id="tkPreDetector">Stage 2: …</span>
+  <span class="tk-chip t-leaf" id="tkLeafSeg">Stage 3: …</span>
+  <span class="tk-chip" id="tkModels">Models: …</span>
+  <span class="tk-chip" id="tkSim">Sim: …</span>
+  <span class="mb-spacer"></span>
+  <span class="tk-chip t-dim" id="tkCap">capabilities</span>
+</div>
+
+<!-- ========================== MAIN ========================== -->
+<div class="main">
+
+  <!-- ───────────── OPERATIONS VIEW ───────────── -->
+  <section class="view active" id="view-ops">
+    <div class="ops-grid">
+
+      <!-- LEFT: lidar + mini map + counts + project status -->
+      <div class="col">
+        <div class="section-head">
+          <div class="section-title">Aggie · Lidar</div>
+          <div class="state-chip" id="aggieState">IDLE</div>
+        </div>
+        <div class="aggie-stage" id="aggieStage">
+          <canvas id="aggieCanvas"></canvas>
+        </div>
+
+        <div class="section-head" style="margin-top:4px">
+          <div class="section-title">Field Map</div>
+          <div class="section-meta">live · 2 Hz</div>
+        </div>
+        <div class="mini-map-wrap" id="miniMapWrap" title="Open full field map">
+          <canvas id="miniMapCanvas" width="320" height="320"></canvas>
+          <div class="mini-map-hint">expand ↗</div>
+        </div>
+
+        <div class="section-head" style="margin-top:4px">
+          <div class="section-title">Today</div>
+          <div class="section-meta" id="totalCount">0 plants</div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card s-ok"><div class="k">Healthy</div><div class="v ac" id="cHealthy">0</div></div>
+          <div class="stat-card s-bad"><div class="k">Diseased</div><div class="v dg" id="cDisease">0</div></div>
+          <div class="stat-card s-warn"><div class="k">Weeds</div><div class="v wn" id="cWeed">0</div></div>
+          <div class="stat-card s-bad"><div class="k">Pests</div><div class="v dg" id="cPest">0</div></div>
+        </div>
+
+        <div class="section-head" style="margin-top:4px">
+          <div class="section-title">Project Status</div>
+          <div class="section-meta" id="projStatusMeta">refreshing…</div>
+        </div>
+        <div id="projStatusList"><div>Loading…</div></div>
+      </div>
+
+      <!-- CENTER: live feed + teleop + detection log -->
+      <div class="col">
+        <div class="section-head">
+          <div class="section-title" id="feedTitle">Live Camera</div>
+          <div class="section-meta" id="feedMeta">— offline —</div>
+        </div>
+        <div class="feed-wrap border-gray" id="feedWrap">
+          <img class="feed-img" id="feedImg" alt="Live camera feed">
+          <canvas id="detCanvas" style="position:absolute;top:0;left:0;pointer-events:none;z-index:1"></canvas>
+          <div class="feed-overlay-label" id="feedOverlayLabel" style="display:none"></div>
+          <div class="inference-pill" id="inferPill" style="display:none"></div>
+          <div id="feedBottomBar"
+               style="position:absolute;left:10px;right:10px;bottom:10px;z-index:3;
+                      display:flex;justify-content:space-between;align-items:center;
+                      gap:8px;pointer-events:none">
+            <div class="server-latency-pill" id="serverLatencyPill"
+                 title="server-side stage-1 plant detector latency (ms)"
+                 style="display:none;pointer-events:auto">stage 1 · -- ms · -- box</div>
+            <div style="display:flex;gap:6px;margin-left:auto;pointer-events:auto">
+              <button id="toggleBboxBtn" type="button" class="hud-btn" title="Toggle bbox overlay">🔲 Boxes</button>
+              <button id="nativeSizeBtn" type="button" class="hud-btn" title="View at native camera resolution (1:1 pixels)">⛶ 1:1</button>
+              <button id="snapshotBtn" type="button" class="hud-btn" title="Save current frame + overlay as PNG">📸 Snapshot</button>
+            </div>
+          </div>
+          <div class="feed-empty" id="feedEmpty">
+            <div>
+              <em>No live camera</em><br><br>
+              Press <span class="hot">🤖 Connect Aggie</span> above to start the robot feed,<br>
+              or open <span class="hot" style="font-family:var(--mono);font-size:12px">http://YOUR-LAPTOP-IP:8000/phone/</span>
+              on a phone on the same Wi-Fi.
+            </div>
+          </div>
+        </div>
+
+        <div class="status-badge" id="liveDetStats" style="display:none">detector idle</div>
+        <div class="status-badge" id="prescreenBadge" style="display:none">Stage 2: --</div>
+
+        <div id="manualControl" style="display:none">
+          <div class="mctl-head">
+            <span class="t">Manual control</span>
+            <span class="h" id="manualStatus">hold a button or WASD/QE · space = stop</span>
+          </div>
+          <div class="mctl-pad">
+            <button class="mctl" data-vx="0" data-vy="0" data-yaw="0.6"  title="yaw left (Q)">↺<span class="mctl-key">Q</span></button>
+            <button class="mctl" data-vx="0.20" data-vy="0" data-yaw="0" title="forward (W)">▲<span class="mctl-key">W</span></button>
+            <button class="mctl" data-vx="0" data-vy="0" data-yaw="-0.6" title="yaw right (E)">↻<span class="mctl-key">E</span></button>
+
+            <button class="mctl" data-vx="0" data-vy="0.15" data-yaw="0" title="strafe left (A)">◀<span class="mctl-key">A</span></button>
+            <button id="manualStopBtn" class="mctl stop" data-vx="0" data-vy="0" data-yaw="0" title="stop (Space)">■<span class="mctl-key">SPC</span></button>
+            <button class="mctl" data-vx="0" data-vy="-0.15" data-yaw="0" title="strafe right (D)">▶<span class="mctl-key">D</span></button>
+
+            <span></span>
+            <button class="mctl" data-vx="-0.20" data-vy="0" data-yaw="0" title="backward (S)">▼<span class="mctl-key">S</span></button>
+            <span></span>
+          </div>
+        </div>
+
+        <div class="section-head" style="margin-top:4px">
+          <div class="section-title">Detection Log</div>
+          <div class="section-meta" id="logMeta">0 events</div>
+        </div>
+        <div class="detection-table" id="logTable">
+          <div class="dt-row">
+            <div class="dt-time">—:—</div>
+            <div><span class="dt-tag">SYSTEM</span></div>
+            <div class="dt-msg">Waiting for detections…</div>
+            <div class="dt-conf">—</div>
+          </div>
+        </div>
+
+        <!-- Hidden legacy anchors (Detection History panel removed 2026-05-25;
+             post-scout reports replaced it). dashboard.js still resolves these. -->
+        <div style="display:none">
+          <div id="historyStats">0</div>
+          <button id="exportCsv">_</button>
+          <button id="selfTestBtn">_</button>
+          <button id="clearLogBtn">_</button>
+          <div id="selfTestResult"></div>
+          <div id="modelStatus">_</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: chat -->
+      <div class="col">
+        <div class="section-head">
+          <div class="section-title">Chat with Aggie</div>
+          <div class="section-meta">voice + intents</div>
+        </div>
+        <div class="chat-wrap">
+          <div class="chat-history" id="chatHistory">
+            <div class="bubble system">— Beginning of conversation —</div>
+            <div class="bubble aggie">
+              <div class="who">Aggie</div>
+              Hi! I'm Aggie. Try saying "patrol" or "report".
+            </div>
+          </div>
+          <div class="quick-chips">
+            <div class="chip" data-q="Hey Aggie">Hey Aggie</div>
+            <div class="chip" data-q="Start patrol">Patrol</div>
+            <div class="chip" data-q="Stop">Stop</div>
+            <div class="chip" data-q="Report">Report</div>
+            <div class="chip" data-q="Scan this plant">Scan plant</div>
+            <div class="chip" id="barkChip" style="border-color:var(--accent);color:var(--accent)">🐶 Aggie Pride</div>
+          </div>
+          <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Talk to Aggie…" autocomplete="off">
+            <button id="chatSend">Send</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ───────────── FIELD MAP VIEW ───────────── -->
+  <section class="view" id="view-map">
+    <div class="map-grid">
+      <div>
+        <div class="section-head">
+          <div class="section-title">Live Field Map</div>
+          <div class="section-meta">occupancy grid · dog pose · scanned plants · 2 Hz</div>
+        </div>
+        <div class="map-stage">
+          <canvas id="mapCanvas" width="900" height="900"></canvas>
+        </div>
+        <div class="legend">
+          <span><i style="background:#4ade80"></i>healthy</span>
+          <span><i style="background:#ff9f6b"></i>suspect</span>
+          <span><i style="background:#ff5a5f"></i>diseased</span>
+          <span><i style="background:#c0d0bb"></i>unscanned</span>
+          <span><i style="background:#d4ff3a;border-radius:2px"></i>Aggie (yaw arrow)</span>
+          <span><i style="background:#3a4a3e;border-radius:2px"></i>lidar-occupied cell</span>
+        </div>
+      </div>
+      <div class="map-side">
+        <div class="section-head">
+          <div class="section-title">Telemetry</div>
+          <div style="display:flex;gap:6px">
+            <button class="btn" id="pauseBtn">⏸ Pause</button>
+            <button class="btn danger" id="resetBtn">⟲ Reset map</button>
+          </div>
+        </div>
+        <div class="kv-grid">
+          <div class="kv-card"><div class="k">Pose x , y (m)</div><div class="v" id="poseVal">— —</div></div>
+          <div class="kv-card"><div class="k">Heading</div><div class="v" id="poseYaw">yaw —</div></div>
+          <div class="kv-card"><div class="k">Lidar hits</div><div class="v" id="hitsVal">—</div></div>
+          <div class="kv-card"><div class="k">Occupied</div><div class="v" id="cellsVal">— cells</div></div>
+        </div>
+        <div class="section-head" style="margin-top:6px">
+          <div class="section-title">Scanned Plants</div>
+          <div class="section-meta">verdicts from pre-detector</div>
+        </div>
+        <div id="plantsList">
+          <div style="color:var(--ink-dim);font-size:10px">Robot not connected.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── SCOUT RUNS VIEW ───────────── -->
+  <section class="view" id="view-runs">
+    <div class="runs-page">
+      <div class="runs-inner">
+        <div class="section-head">
+          <div class="section-title">Scout Runs &amp; Reports</div>
+          <button class="btn" id="runsRefreshBtn">↻ Refresh</button>
+        </div>
+        <div class="card intro-card">
+          <div class="mode-d pre-d">
+            <b>Pre-detector</b>
+            Fast Stage-2 triage — one frame per scan, verdict healthy / suspect / no-plant.
+            Runs automatically after each scout so map markers get colored.
+          </div>
+          <div class="mode-d full-d">
+            <b>Full diagnosis</b>
+            Slow, thorough — full cascade (plant detect → leaf-seg → 10-class classifier)
+            on every frame, fused per plant. Reports are cached on disk; "Do again" regenerates.
+          </div>
+        </div>
+        <div class="card" style="padding:16px">
+          <div id="runsList">
+            <div style="color:var(--ink-dim);font-size:11px">Loading runs…</div>
+          </div>
+          <div id="runsResult"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ===================== FIELD MODAL ===================== -->
+<div class="modal-bg" id="fieldModal">
+  <div class="modal">
+    <h3>Field information</h3>
+    <div class="row">
+      <label for="fieldNumber">Field number</label>
+      <input type="text" id="fieldNumber" placeholder="e.g. F-12">
+    </div>
+    <div class="row">
+      <label for="fieldNameInput">Field name</label>
+      <input type="text" id="fieldNameInput" placeholder="e.g. North greenhouse">
+    </div>
+    <div class="row">
+      <label>Field map</label>
+      <div class="map-placeholder">map upload coming soon</div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="fieldCancel">Cancel</button>
+      <button class="btn primary" id="fieldSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== CAPABILITIES MODAL ================== -->
+<div class="modal-bg" id="capModal" style="display:none">
+  <div class="modal" style="width:620px;max-width:92vw">
+    <h3>What Aggie can do today</h3>
+    <div id="capList"></div>
+    <div style="font-size:11px;color:var(--ink-dim);line-height:1.6">
+      Stage 1 plant detection runs server-side on every Go2 frame; Stage 2 triage and the
+      Stage 3 leaf-seg + 10-class disease classifier run live or as post-scout reports.
+      Lidar from the Go2's ULIDAR is streamed live, plant clusters extracted on the backend
+      and fused with the detector bboxes by bearing angle. The trained walking policy
+      (flat or rough) deploys via deploy/run_walk_onboard.py on the Go2's onboard Jetson.
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="capClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== TEST-IMAGE MODAL ================== -->
+<div class="modal-bg" id="testImgModal" style="display:none">
+  <div class="modal" style="width:82vw;max-width:1400px">
+    <h3>Test the cascade on a single image</h3>
+    <div class="ti-desc">
+      Drag-drop a photo (or click to pick one) and choose what to run.
+      <b>Live model versions are shown in the cascade strip at the top of the page.</b>
+      The full pipeline is: Stage 1 plant detector → Stage 2 healthy/suspect triage →
+      Stage 3a leaf segmentation (each leaf composited onto a PlantVillage-style white
+      square) → Stage 3b 10-class disease classifier, with a
+      <b>"suspicious" tier</b> for low-confidence calls and
+      <b>multi-frame fusion</b> across robot scan angles.
+    </div>
+
+    <div class="ti-modes" id="testImgMode">
+      <label class="ti-mode">
+        <input type="radio" name="testMode" value="pipeline" checked>
+        <span>
+          <span class="tt" style="color:var(--accent)">Whole pipeline</span>
+          <span class="td">Stage 1 detect → Stage 2 triage → Stage 3 leaf-seg + classifier</span>
+        </span>
+      </label>
+      <label class="ti-mode">
+        <input type="radio" name="testMode" value="leafseg">
+        <span>
+          <span class="tt" style="color:#d4ff3a">Leaf-seg only</span>
+          <span class="td">Stage 3a only — shows each refined leaf crop. A/B the cascade options below.</span>
+        </span>
+      </label>
+      <label class="ti-mode">
+        <input type="radio" name="testMode" value="greenmask">
+        <span>
+          <span class="tt" style="color:#82d268">Green mask only</span>
+          <span class="td">Stage 1 → HSV ∪ ExG green test → mask AND polygon. Shows what's green inside the plant.</span>
+        </span>
+      </label>
+      <label class="ti-mode">
+        <input type="radio" name="testMode" value="classifier">
+        <span>
+          <span class="tt" style="color:#ff9f6b">Classifier only</span>
+          <span class="td">Stage 3b only — treats the whole image as one leaf. Use single-leaf crops.</span>
+        </span>
+      </label>
+    </div>
+
+    <!-- Real-time cascade toggles — read on every test run, no backend restart. -->
+    <div class="ti-toggles" id="testImgCascadeToggles">
+      <span class="note">Cascade options:</span>
+      <label><input type="checkbox" id="cb-plant-bbox-tile" checked>
+        plant-bbox 2×2 tiles <span class="note">(Level B)</span></label>
+      <label><input type="checkbox" id="cb-sam2-refine" checked>
+        SAM-2 mask refine <span class="note">(sharp edges)</span></label>
+      <label><input type="checkbox" id="cb-green-completion" checked>
+        green-completion <span class="note">(Level E)</span></label>
+      <label><input type="checkbox" id="cb-filter-non-leaf" checked style="accent-color:#ff9f6b">
+        filter out flower/fruit/stem <span class="note">(uncheck to show what's filtered)</span></label>
+      <label style="margin-left:auto"><span class="note">resize:</span>
+        <select id="sel-test-img-size">
+          <option value="640">640 px (fastest)</option>
+          <option value="960" selected>960 px (model native)</option>
+          <option value="1280">1280 px (HD+)</option>
+          <option value="1920">1920 px (1080p)</option>
+          <option value="2560">2560 px (2K / QHD)</option>
+          <option value="3840">3840 px (4K UHD)</option>
+          <option value="0">original (no resize)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="ti-drop" id="testImgDrop">
+      Drop image here · or click <span style="color:var(--accent)">⊕ pick</span>
+    </div>
+    <div id="testImgWrap" style="display:none;margin-bottom:12px;position:relative">
+      <img id="testImgPreview" style="max-width:100%;display:block;border:1px solid var(--line-2);border-radius:6px">
+      <canvas id="testImgCanvas" style="position:absolute;top:0;left:0;pointer-events:none"></canvas>
+    </div>
+
+    <div class="ti-legend">
+      <span><i style="background:#3ddcff"></i>Stage 1 plant mask</span>
+      <span><i style="background:#d4ff3a"></i>Stage 3 leaf — healthy</span>
+      <span><i style="background:#ff5a5f"></i>Stage 3 leaf — disease</span>
+      <span><i style="background:#ff9f6b"></i>Stage 3 leaf — pest</span>
+      <span><i style="background:#ffeb3b"></i>Stage 3 leaf — suspicious (conf &lt; 50%)</span>
+    </div>
+    <div id="testImgResult"></div>
+    <div class="actions">
+      <button class="btn" id="testImgClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3D lidar viewer (Unitree-app style point cloud) + ML cascade -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
+<script type="module" src="dashboard.js"></script>
+<script type="module" src="aggie-3d.js"></script>
+<script src="map.js"></script>
+<script src="runs.js"></script>
+
+<script>
+/* ---- view tabs (Operations / Field Map / Scout Runs) ---- */
+(() => {
+  const tabs = document.querySelectorAll('.view-tab');
+  function show(name, push) {
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.view === name));
+    document.querySelectorAll('.view').forEach(v =>
+      v.classList.toggle('active', v.id === 'view-' + name));
+    if (push) history.replaceState(null, '', name === 'ops' ? '#' : '#' + name);
+  }
+  tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.view, true)));
+  window.showView = show;
+  const initial = (location.hash || '').replace('#', '');
+  if (initial === 'map' || initial === 'runs') show(initial, false);
+  window.addEventListener('hashchange', () => {
+    const h = (location.hash || '').replace('#', '');
+    show(h === 'map' || h === 'runs' ? h : 'ops', false);
+  });
+})();
+
+/* ---- mini map: mirror of #mapCanvas (map.js renders it at 2 Hz) ---- */
+(() => {
+  const src  = document.getElementById('mapCanvas');
+  const dst  = document.getElementById('miniMapCanvas');
+  const wrap = document.getElementById('miniMapWrap');
+  if (!src || !dst) return;
+  const ctx = dst.getContext('2d');
+  setInterval(() => {
+    if (document.getElementById('view-map').classList.contains('active')) return;
+    try { ctx.drawImage(src, 0, 0, dst.width, dst.height); } catch (e) {}
+  }, 500);
+  wrap.addEventListener('click', () => window.showView('map', true));
+})();
+</script>
+</body>
+</html>

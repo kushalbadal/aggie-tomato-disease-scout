@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Full diagnosis report · Aggie</title>
+<link rel="stylesheet" href="/dashboard/dashboard.css">
+<style>
+  :root { --accent:#d4ff3a; --ink:#e8f0d8; --ink-2:#b6c3a0; --ink-dim:#7a8662; }
+  body {
+    background:#0d1017; color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, sans-serif;
+    margin:0; padding:24px;
+  }
+  h1 { color:var(--accent); margin:0 0 8px; }
+  .meta { color:var(--ink-dim); font-size:13px; margin-bottom:24px; }
+  .summary {
+    display:flex; gap:24px; margin-bottom:24px;
+    padding:18px; background:rgba(255,255,255,.04);
+    border-radius:8px; border:1px solid rgba(255,255,255,.08);
+  }
+  .stat { flex:1; }
+  .stat-num { font-size:32px; font-weight:700; }
+  .stat-lbl { font-size:11px; color:var(--ink-dim);
+              text-transform:uppercase; letter-spacing:.5px; }
+
+  .plant {
+    background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:8px; padding:18px; margin-bottom:20px;
+  }
+  .plant.diseased { border-color:rgba(255,159,107,.40); }
+  .plant.healthy  { border-color:rgba(130,210,104,.40); }
+  .plant-header {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:14px; flex-wrap:wrap; gap:12px;
+  }
+  .plant-title {
+    font-size:16px; font-weight:700; display:flex; align-items:center; gap:8px;
+  }
+  .badge {
+    font-size:10px; padding:2px 8px; border-radius:3px;
+    text-transform:uppercase; letter-spacing:.5px; font-weight:700;
+  }
+  .badge.healthy    { background:rgba(130,210,104,.20); color:#82d268; }
+  .badge.diseased   { background:rgba(255,90,95,.20);  color:#ff5a5f; }
+  .badge.suspicious { background:rgba(255,235,59,.20); color:#ffeb3b; }
+  .badge.no_data    { background:rgba(120,120,120,.20); color:var(--ink-dim); }
+  .badge.no_plant   { background:rgba(120,120,120,.20); color:var(--ink-dim); }
+  .badge.decode_error,
+  .badge.no_diagnosis { background:rgba(255,80,90,.20); color:#ff7058; }
+
+  .plant-info-row {
+    display:flex; gap:18px; font-size:12px; color:var(--ink-2);
+    flex-wrap:wrap;
+  }
+  .plant-info-row b { color:var(--ink); }
+  .classlist { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .class-chip {
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    padding:2px 8px; background:rgba(255,255,255,.06);
+    border-radius:3px;
+  }
+
+  .frame-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:14px; margin-top:14px;
+  }
+  .frame-card {
+    background:rgba(0,0,0,.30); border-radius:6px;
+    border:1px solid rgba(255,255,255,.06); padding:8px;
+  }
+  .frame-img {
+    position:relative; aspect-ratio:4/3;
+    background:rgba(255,255,255,.04); border-radius:3px; overflow:hidden;
+  }
+  .frame-img img {
+    width:100%; height:100%; object-fit:contain; display:block;
+    cursor:zoom-in; background:#000;
+  }
+  .frame-img img:hover { outline:1px solid var(--accent); }
+  .frame-img canvas {
+    position:absolute; top:0; left:0; width:100%; height:100%;
+    pointer-events:none;
+  }
+  .frame-meta {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:6px; font-size:11px; color:var(--ink-2);
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  .toggle-btn {
+    background:rgba(212,255,58,.18); color:var(--accent);
+    border:1px solid rgba(212,255,58,.40); border-radius:4px;
+    padding:6px 12px; cursor:pointer;
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+  }
+  a.back {
+    color:var(--accent); text-decoration:none; font-size:12px;
+    margin-bottom:12px; display:inline-block;
+  }
+</style>
+</head>
+<body>
+<a class="back" href="/dashboard/#runs">← Back to scout runs</a>
+<h1>Full diagnosis report</h1>
+<div class="meta" id="meta">Loading…</div>
+
+<div class="summary" id="summary"></div>
+<div id="plants"></div>
+
+<script>
+let _data = null;
+function $(id) { return document.getElementById(id); }
+function qs(name) {
+  return new URLSearchParams(window.location.search).get(name);
+}
+
+async function load() {
+  const runId = qs('run');
+  if (!runId) {
+    $('meta').textContent = 'ERROR: ?run=<run_id> missing';
+    return;
+  }
+  const r = await fetch(`/api/runs/${encodeURIComponent(runId)}/full_diagnosis`);
+  if (!r.ok) {
+    $('meta').textContent = `ERROR: report not generated for run ${runId}`;
+    return;
+  }
+  _data = await r.json();
+  if (_data.status !== 'ok') {
+    $('meta').textContent = `ERROR: ${_data.error || 'unknown'}`;
+    return;
+  }
+  render();
+}
+
+// Match test_cascade EXACTLY: color by `category` field.
+function leafStroke(category) {
+  return category === 'healthy' ? '#d4ff3a'
+       : category === 'pest'    ? '#ff9f6b'
+       : category === 'suspect' ? '#ffeb3b'
+       : '#ff5a5f';
+}
+function leafFillRgba(category) {
+  return category === 'healthy' ? 'rgba(212, 255, 58, 0.32)'
+       : category === 'pest'    ? 'rgba(255, 159, 107, 0.28)'
+       : category === 'suspect' ? 'rgba(255, 235, 59, 0.30)'
+       : 'rgba(255, 90, 95, 0.28)';
+}
+// Class chips above the frame grid still need a label-based color.
+function colorFor(label) {
+  if (!label) return '#999';
+  const s = label.toLowerCase();
+  if (s.includes('healthy')) return '#d4ff3a';
+  if (s.includes('blight') || s.includes('rot') || s.includes('mold'))
+    return '#ff5a5f';
+  if (s.includes('virus') || s.includes('mosaic') || s.includes('curl'))
+    return '#ff9f6b';
+  if (s.includes('spot')) return '#ffeb3b';
+  return '#d4ff3a';
+}
+
+function render() {
+  const d = _data;
+  $('meta').innerHTML =
+    `Run <b>${d.run_id}</b> · scanned <b>${d.scan_count}</b> plants · <b>${d.frame_count}</b> frames · ` +
+    `generated ${new Date(d.generated_at).toLocaleString()} · ` +
+    `<span style="color:var(--ink-dim)">elapsed ${d.elapsed_s}s</span>`;
+
+  $('summary').innerHTML = `
+    <div class="stat"><div class="stat-num">${d.scan_count}</div><div class="stat-lbl">Plants scanned</div></div>
+    <div class="stat" style="color:#82d268"><div class="stat-num">${d.summary.healthy ?? 0}</div><div class="stat-lbl">Healthy</div></div>
+    <div class="stat" style="color:#ff5a5f"><div class="stat-num">${d.summary.diseased ?? 0}</div><div class="stat-lbl">Diseased (≥${(d.disease_conf_threshold * 100).toFixed(0)}%)</div></div>
+    <div class="stat" style="color:#ffeb3b"><div class="stat-num">${d.summary.suspicious ?? 0}</div><div class="stat-lbl">Suspicious</div></div>
+    <div class="stat" style="color:var(--ink-dim)"><div class="stat-num">${d.summary.no_data ?? 0}</div><div class="stat-lbl">No data</div></div>
+  `;
+  const parent = $('plants');
+  parent.innerHTML = '';
+  d.entries.forEach((p, idx) => parent.appendChild(plantCard(p, idx)));
+  // Kick off overlay drawing for any images already cached
+  setTimeout(() => {
+    document.querySelectorAll('.frame-img img').forEach(img => {
+      if (img.complete) drawOverlayFor(img);
+    });
+  }, 100);
+}
+
+function plantCard(p, plantIdx) {
+  const el = document.createElement('div');
+  el.className = 'plant ' + (p.plant_verdict || 'no_data');
+  const classChips = Object.entries(p.class_counts || {}).map(([k, v]) =>
+    `<span class="class-chip" style="color:${colorFor(k)}"><b>${k}</b>×${v}</span>`).join('');
+  const frames = (p.frames || []).length
+    ? p.frames
+    : (p.best_frame ? [{
+        frame: 'preview', image: p.best_frame, leaves: p.best_frame_leaves || [],
+        n_leaves: (p.best_frame_leaves || []).length,
+        verdict:  p.plant_verdict, max_conf: p.max_conf,
+      }] : []);
+  const frameCards = frames.map((f, i) => `
+    <div class="frame-card">
+      <div class="frame-img">
+        <img data-plant="${plantIdx}" data-frame="${i}"
+             src="${f.image || ''}"
+             alt="Plant ${plantIdx + 1} ${f.frame}">
+        <canvas data-plant="${plantIdx}" data-frame="${i}"></canvas>
+      </div>
+      <div class="frame-meta">
+        <span style="color:var(--ink);font-size:10px">${f.frame}</span>
+        <span>${f.verdict || '—'} · ${f.n_leaves || 0} leaves</span>
+      </div>
+    </div>`).join('');
+  el.innerHTML = `
+    <div class="plant-header">
+      <div class="plant-title">
+        Plant ${plantIdx + 1}
+        <span class="badge ${p.plant_verdict}">${p.plant_verdict}</span>
+        <span style="color:var(--ink-dim);font-size:11px">${p.scan === '.' ? '(root)' : p.scan}</span>
+      </div>
+      <button class="toggle-btn" data-plant="${plantIdx}">Toggle overlays</button>
+    </div>
+    <div class="plant-info-row">
+      <span>frames analyzed: <b>${p.n_with_diagnosis}/${p.n_frames}</b></span>
+      <span>total leaves: <b>${p.total_leaves}</b></span>
+      <span>dominant: <b style="color:${colorFor(p.dominant_label)}">${p.dominant_label}</b></span>
+      <span>max conf: <b>${(p.max_conf ?? 0).toFixed(2)}</b></span>
+    </div>
+    <div class="classlist">${classChips || '<span style="color:var(--ink-dim);font-size:11px">no leaves classified</span>'}</div>
+    <div class="frame-grid">${frameCards || '<div style="color:var(--ink-dim);padding:14px">No frames with detections.</div>'}</div>`;
+  return el;
+}
+
+// =====================================================================
+// Overlay rendering: per-frame, lazy on image-load.
+// =====================================================================
+function drawOverlayFor(img) {
+  const plantIdx = parseInt(img.dataset.plant, 10);
+  const frameIdx = parseInt(img.dataset.frame, 10);
+  if (!_data) return;
+  const p = _data.entries[plantIdx];
+  if (!p) return;
+  const frames = p.frames || [];
+  const f = frames[frameIdx];
+  if (!f) return;
+  const cnv = document.querySelector(
+    `canvas[data-plant="${plantIdx}"][data-frame="${frameIdx}"]`);
+  if (!cnv) return;
+  const W = img.naturalWidth, H = img.naturalHeight;
+  if (!W || !H) return;
+  cnv.width = W; cnv.height = H;
+  const ctx = cnv.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  // Match test_cascade rendering: line width and font sized off W.
+  ctx.lineWidth = Math.max(3, W / 320);
+  ctx.font      = `${Math.max(14, W / 55)}px JetBrains Mono, monospace`;
+
+  // ---- Stage 1: plant polygon — cyan, with semi-transparent fill ----
+  const pp = f.plant_polygon || [];
+  const pb = f.plant_bbox || {};
+  if (pp.length >= 3) {
+    ctx.strokeStyle = '#3ddcff';
+    ctx.fillStyle   = 'rgba(61, 220, 255, 0.15)';
+    ctx.beginPath();
+    ctx.moveTo(pp[0].x * W, pp[0].y * H);
+    for (let i = 1; i < pp.length; i++)
+      ctx.lineTo(pp[i].x * W, pp[i].y * H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (pb.x1 != null) {
+    ctx.strokeStyle = '#3ddcff';
+    ctx.strokeRect(pb.x1, pb.y1, pb.x2 - pb.x1, pb.y2 - pb.y1);
+  }
+  // Stage-1 label
+  if (pb.x1 != null) {
+    ctx.fillStyle = '#3ddcff';
+    ctx.fillText(`Stage 1: plant ${(f.plant_conf ?? 0).toFixed(2)}`,
+                 pb.x1 + 4, Math.max(20, pb.y1 - 6));
+  }
+
+  // ---- Stage 3: per-leaf masks colored by category ----
+  (f.leaves || []).forEach(leaf => {
+    const stroke = leafStroke(leaf.category);
+    ctx.strokeStyle = stroke;
+    ctx.fillStyle   = leafFillRgba(leaf.category);
+    const poly = leaf.polygon_full_norm;
+    if (poly && poly.length >= 3) {
+      ctx.beginPath();
+      ctx.moveTo(poly[0].x * W, poly[0].y * H);
+      for (let i = 1; i < poly.length; i++)
+        ctx.lineTo(poly[i].x * W, poly[i].y * H);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (leaf.bbox_full) {
+      const b = leaf.bbox_full;
+      ctx.strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
+    }
+    const b = leaf.bbox_full || {};
+    if (b.x1 != null) {
+      ctx.fillStyle = stroke;
+      ctx.fillText(`${leaf.label} ${(leaf.confidence ?? 0).toFixed(2)}`,
+                   b.x1 + 4, Math.max(20, b.y1 - 6));
+    }
+  });
+}
+
+// Composite image + overlay canvas into a single data URL — used by
+// the lightbox so the zoomed-in view shows leaf-seg + plant polygon
+// burned in, not the raw image.
+function compositeFrame(plantIdx, frameIdx) {
+  const img = document.querySelector(
+    `img[data-plant="${plantIdx}"][data-frame="${frameIdx}"]`);
+  const cnv = document.querySelector(
+    `canvas[data-plant="${plantIdx}"][data-frame="${frameIdx}"]`);
+  if (!img || !cnv || !img.complete) return null;
+  const W = img.naturalWidth, H = img.naturalHeight;
+  if (!W || !H) return null;
+  // Make sure the source canvas has the latest overlay drawn (e.g. if
+  // it had been hidden via the toggle, drawOverlayFor needs to re-run).
+  drawOverlayFor(img);
+  const out = document.createElement('canvas');
+  out.width = W; out.height = H;
+  const octx = out.getContext('2d');
+  octx.drawImage(img, 0, 0, W, H);
+  octx.drawImage(cnv, 0, 0, W, H);
+  return out.toDataURL('image/jpeg', 0.92);
+}
+
+// Draw overlays whenever an image finishes loading (cached OR network)
+document.addEventListener('load', e => {
+  if (e.target.tagName === 'IMG' && e.target.closest('.frame-img')) {
+    drawOverlayFor(e.target);
+  }
+}, true);
+
+// Toggle ALL frames' overlays for a given plant card
+document.addEventListener('click', e => {
+  const tBtn = e.target.closest('.toggle-btn');
+  if (tBtn) {
+    const plantIdx = tBtn.dataset.plant;
+    const canvases = document.querySelectorAll(`canvas[data-plant="${plantIdx}"]`);
+    let anyHidden = false;
+    canvases.forEach(c => { if (c.style.display === 'none') anyHidden = true; });
+    canvases.forEach(c => {
+      c.style.display = anyHidden ? '' : 'none';
+    });
+    return;
+  }
+  const img = e.target.closest('.frame-img img');
+  if (img) {
+    const plantIdx = parseInt(img.dataset.plant, 10);
+    const frameIdx = parseInt(img.dataset.frame, 10);
+    const p = _data.entries[plantIdx];
+    const f = (p.frames || [])[frameIdx];
+    // If overlays are currently HIDDEN (user toggled them off), show
+    // the raw image at full res. Otherwise composite image + overlay
+    // into a data URL so the zoomed view matches what the card shows.
+    const cnv = document.querySelector(
+      `canvas[data-plant="${plantIdx}"][data-frame="${frameIdx}"]`);
+    const overlaysHidden = cnv && cnv.style.display === 'none';
+    const src = overlaysHidden
+      ? img.src
+      : (compositeFrame(plantIdx, frameIdx) || img.src);
+    openLightbox(src,
+                 `Plant ${plantIdx + 1} · ${f ? f.frame : ''} — ${p.dominant_label || ''}`);
+  }
+});
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') closeLightbox();
+});
+
+function openLightbox(src, caption) {
+  let box = document.getElementById('lightbox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'lightbox';
+    box.style.cssText =
+      'position:fixed;inset:0;background:rgba(0,0,0,.92);' +
+      'display:flex;flex-direction:column;align-items:center;' +
+      'justify-content:center;z-index:9999;padding:20px;cursor:zoom-out';
+    box.innerHTML = `
+      <img id="lightboxImg" style="max-width:100%;max-height:88vh;
+           border-radius:4px;box-shadow:0 12px 60px rgba(0,0,0,.65)">
+      <div id="lightboxCap" style="margin-top:14px;color:#e8f0d8;
+                  font-family:'JetBrains Mono',monospace;font-size:13px">
+      </div>
+      <div style="position:absolute;top:16px;right:20px;color:#7a8662;
+                  font-size:13px;cursor:pointer">× close (Esc)</div>`;
+    document.body.appendChild(box);
+    box.addEventListener('click', (ev) => {
+      if (ev.target.id !== 'lightboxImg') closeLightbox();
+    });
+  }
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightboxCap').textContent = caption || '';
+  box.style.display = 'flex';
+}
+
+function closeLightbox() {
+  const box = document.getElementById('lightbox');
+  if (box) box.style.display = 'none';
+}
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Aggie · Plant Doctor",
+  "short_name": "Aggie",
+  "description": "Snap a plant or leaf, get a tomato-disease diagnosis.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070f0a",
+  "theme_color": "#0a1410",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4ff3a' stroke-width='1.8'%3E%3Crect width='24' height='24' fill='%230a1410'/%3E%3Cpath d='M4 16 L4 10 L8 10 L8 6 L16 6 L16 10 L20 10 L20 16'/%3E%3Ccircle cx='7' cy='18' r='1.5'/%3E%3Ccircle cx='17' cy='18' r='1.5'/%3E%3Cpath d='M12 6 L12 3'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Aggie cascade — browser latency benchmark</title>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
+  <style>
+    body { font-family: ui-monospace, Menlo, Consolas, monospace;
+           background: #0a1410; color: #d4ff3a; padding: 24px; font-size: 13px; }
+    h1   { color: #d4ff3a; font-size: 18px; margin: 0 0 12px 0; }
+    pre  { background: #050a08; padding: 12px; border: 1px solid #2a3a26;
+           border-radius: 4px; line-height: 1.4; overflow-x: auto; }
+    .ok  { color: #82d268; }
+    .err { color: #ff7058; }
+    button { background: #d4ff3a; color: #0a1410; border: none; padding: 8px 16px;
+             font-family: inherit; font-size: 13px; cursor: pointer; border-radius: 3px; }
+    button:disabled { opacity: 0.4; cursor: wait; }
+  </style>
+</head>
+<body>
+  <h1>Aggie cascade — onnxruntime-web latency benchmark</h1>
+  <p>Loads <code>leaf-seg.onnx</code> + <code>disease.onnx</code> and runs the full
+     2-stage pipeline on synthetic 640&times;480 input. Reports mean / std / p95
+     latency for <strong>n = 100</strong> warm-cached frames (10 warm-up frames discarded).</p>
+  <button id="runBtn" onclick="runBenchmark()">Run benchmark</button>
+  <pre id="out">Ready. Click "Run benchmark".\n</pre>
+
+  <script>
+    const STAGE1_URL = '../../models/leaf-segmenter/leaf-seg.onnx';
+    const STAGE2_URL = '../../models/disease-classifier/disease.onnx';
+    const N_WARM = 10;
+    const N_MEAS = 100;
+    const out = document.getElementById('out');
+    function log(msg, cls) {
+      const span = document.createElement('span');
+      if (cls) span.className = cls;
+      span.textContent = msg + '\n';
+      out.appendChild(span);
+    }
+
+    function letterboxFloat32(width, height) {
+      // synthetic input: random uint8 → float32 in [0, 1], CHW order
+      const buf = new Float32Array(3 * width * height);
+      for (let i = 0; i < buf.length; i++) buf[i] = Math.random();
+      return buf;
+    }
+    function preprocCls() {
+      const buf = new Float32Array(3 * 224 * 224);
+      for (let i = 0; i < buf.length; i++) buf[i] = Math.random();
+      return buf;
+    }
+
+    async function runBenchmark() {
+      document.getElementById('runBtn').disabled = true;
+      out.textContent = '';
+      log(`UA: ${navigator.userAgent}`);
+      log(`hardware cores: ${navigator.hardwareConcurrency}`);
+      log(`onnxruntime-web: ${ort.env.versions ? JSON.stringify(ort.env.versions) : '1.19.2'}`);
+      try {
+        // Configure ORT to use WASM with SIMD + threads where supported.
+        ort.env.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 4);
+        ort.env.wasm.simd = true;
+
+        log('Loading Stage 1 (leaf-seg)...');
+        const s1 = await ort.InferenceSession.create(STAGE1_URL,
+          { executionProviders: ['wasm'] });
+        log(`  inputs: ${JSON.stringify(s1.inputNames)}  outputs: ${JSON.stringify(s1.outputNames)}`, 'ok');
+
+        log('Loading Stage 2 (disease classifier)...');
+        const s2 = await ort.InferenceSession.create(STAGE2_URL,
+          { executionProviders: ['wasm'] });
+        log(`  inputs: ${JSON.stringify(s2.inputNames)}  outputs: ${JSON.stringify(s2.outputNames)}`, 'ok');
+
+        // Warm-up.
+        log(`\nWarming up (${N_WARM} frames)...`);
+        for (let i = 0; i < N_WARM; i++) {
+          const t1 = new ort.Tensor('float32', letterboxFloat32(640, 640), [1, 3, 640, 640]);
+          await s1.run({ [s1.inputNames[0]]: t1 });
+          const t2 = new ort.Tensor('float32', preprocCls(), [1, 3, 224, 224]);
+          await s2.run({ [s2.inputNames[0]]: t2 });
+        }
+
+        // Measured runs.
+        log(`Measuring ${N_MEAS} frames...`);
+        const s1_ms = [], s2_ms = [], total_ms = [];
+        for (let i = 0; i < N_MEAS; i++) {
+          const tA = performance.now();
+          const t1 = new ort.Tensor('float32', letterboxFloat32(640, 640), [1, 3, 640, 640]);
+          await s1.run({ [s1.inputNames[0]]: t1 });
+          const tB = performance.now();
+          const t2 = new ort.Tensor('float32', preprocCls(), [1, 3, 224, 224]);
+          await s2.run({ [s2.inputNames[0]]: t2 });
+          const tC = performance.now();
+          s1_ms.push(tB - tA); s2_ms.push(tC - tB); total_ms.push(tC - tA);
+        }
+
+        function stats(arr) {
+          const sorted = [...arr].sort((a, b) => a - b);
+          const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+          const sd = Math.sqrt(arr.reduce((a, b) => a + (b - mean) ** 2, 0) / arr.length);
+          const p95 = sorted[Math.floor(0.95 * sorted.length)];
+          return { mean, sd, p95, min: sorted[0], max: sorted[sorted.length - 1] };
+        }
+        const stats_s1 = stats(s1_ms);
+        const stats_s2 = stats(s2_ms);
+        const stats_tot = stats(total_ms);
+
+        log(`\n=== results (n=${N_MEAS}, browser onnxruntime-web WASM) ===`, 'ok');
+        log(`Stage 1 forward:   mean=${stats_s1.mean.toFixed(1)} ms  sd=${stats_s1.sd.toFixed(1)}  p95=${stats_s1.p95.toFixed(1)}`);
+        log(`Stage 2 forward:   mean=${stats_s2.mean.toFixed(1)} ms  sd=${stats_s2.sd.toFixed(1)}  p95=${stats_s2.p95.toFixed(1)}`);
+        log(`End-to-end:        mean=${stats_tot.mean.toFixed(1)} ms  sd=${stats_tot.sd.toFixed(1)}  p95=${stats_tot.p95.toFixed(1)}`, 'ok');
+        log(`\nReport this in the paper's deployment section.`);
+      } catch (e) {
+        log(`ERROR: ${e.message}`, 'err');
+        console.error(e);
+      }
+      document.getElementById('runBtn').disabled = false;
+    }
+  </script>
+</body>
+</html>

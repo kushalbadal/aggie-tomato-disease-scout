@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aggie — 3D Prototype</title>
+<style>
+  :root {
+    --bg:#0a0e0a; --ink:#e6f5e6; --ink-dim:#8aa48a;
+    --accent:#3ddcff; --aggie:#fbb913; --ncat:#003366;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden}
+  #scene{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+  #scene:fullscreen,#scene:-webkit-full-screen{width:100vw;height:100vh}
+  header{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;
+    justify-content:space-between;padding:12px 20px;backdrop-filter:blur(8px);
+    background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,0));z-index:10}
+  header h1{margin:0;font-size:16px;font-weight:700;letter-spacing:.5px}
+  header h1 .accent{color:var(--aggie)}
+  header .crumbs{font-size:12px;color:var(--ink-dim)}
+  header .crumbs a{color:var(--accent);text-decoration:none;margin-right:8px}
+  .panel{position:fixed;backdrop-filter:blur(10px);
+    background:rgba(15,22,15,.65);border:1px solid rgba(61,220,255,.18);
+    border-radius:10px;padding:14px 16px;z-index:10;font-size:12px;line-height:1.5}
+  #legend{bottom:18px;left:18px;max-width:260px}
+  #legend h3{margin:0 0 8px 0;font-size:13px;color:var(--accent);letter-spacing:.8px}
+  #legend .row{display:flex;align-items:center;gap:8px;margin:6px 0}
+  #legend .swatch{width:14px;height:14px;border-radius:3px;flex-shrink:0}
+  #status{top:64px;right:18px;min-width:220px}
+  #status h3{margin:0 0 6px 0;font-size:13px;color:var(--accent);letter-spacing:.8px}
+  #status .k{display:flex;justify-content:space-between;margin:3px 0;
+    color:var(--ink-dim);font-size:11.5px}
+  #status .k b{color:var(--ink)}
+  #controls{position:fixed;bottom:18px;right:18px;display:flex;gap:8px;z-index:10}
+  /* When body has .immersive, every overlay other than #scene fades out so
+     the 3D animation can fill the viewport edge-to-edge. */
+  body.immersive header,
+  body.immersive #legend,
+  body.immersive #status,
+  body.immersive .narration{opacity:0;pointer-events:none;transition:opacity .35s}
+  body.immersive #controls{opacity:.55;transition:opacity .35s}
+  body.immersive #controls:hover{opacity:1}
+  /* Picture-in-picture: dog's camera POV in the bottom-left corner. */
+  #pip{position:fixed;left:18px;bottom:18px;width:320px;height:200px;
+    border:2px solid rgba(61,220,255,.55);border-radius:10px;overflow:hidden;
+    background:#000;z-index:9;
+    box-shadow:0 6px 24px rgba(0,0,0,.4)}
+  #pip .pip-label{position:absolute;left:6px;top:4px;font-size:10.5px;
+    font-weight:700;letter-spacing:1px;padding:3px 8px;border-radius:4px;
+    background:rgba(0,0,0,.6);color:var(--accent)}
+  #pipCanvas{position:absolute;inset:0;width:100%;height:100%}
+  #pipBboxes{position:absolute;inset:0;pointer-events:none}
+  body.immersive #pip{opacity:.85;transition:opacity .35s}
+  body.immersive #pip:hover{opacity:1}
+  #controls button{appearance:none;border:1px solid rgba(61,220,255,.35);
+    background:rgba(61,220,255,.08);color:var(--ink);
+    padding:8px 14px;border-radius:8px;cursor:pointer;font-size:12px;
+    transition:all .15s;font-family:inherit}
+  #controls button:hover{background:rgba(61,220,255,.20)}
+  #controls button.primary{background:var(--aggie);color:#1a1300;
+    border-color:var(--aggie);font-weight:700}
+  #controls button.primary:hover{background:#ffce4a}
+  .narration{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;
+    backdrop-filter:blur(10px);background:rgba(0,0,0,.62);
+    border:1px solid rgba(251,185,19,.30);border-radius:10px;
+    padding:10px 18px;font-size:13px;color:var(--ink);
+    box-shadow:0 6px 24px rgba(0,0,0,.4);z-index:10;
+    max-width:560px;text-align:center;opacity:0;transition:opacity .4s}
+  .narration.show{opacity:1}
+  .badge{display:inline-block;padding:2px 6px;border-radius:4px;
+    background:var(--aggie);color:#1a1300;font-weight:700;
+    font-size:10px;margin-right:6px;letter-spacing:.6px}
+  #loading{position:fixed;inset:0;display:grid;place-items:center;
+    background:#0a0e0a;z-index:20}
+  #loading div{font-family:'JetBrains Mono',monospace;color:var(--ink-dim);
+    font-size:13px;letter-spacing:1.5px}
+</style>
+</head>
+<body>
+<div id="loading"><div>LOADING AGGIE PROTOTYPE...</div></div>
+<canvas id="scene"></canvas>
+
+<header>
+  <h1>AG<span class="accent">G</span>IE — 3D PROTOTYPE</h1>
+  <div class="crumbs">
+    <a href="/dashboard/">← Back to dashboard</a>
+    <span>NC A&amp;T · Robo-Dog Tomato Disease Detection</span>
+  </div>
+</header>
+
+<div id="legend" class="panel">
+  <h3>SCENE LEGEND</h3>
+  <div class="row"><div class="swatch" style="background:#3a8c3a"></div>Tomato plant (10 per row)</div>
+  <div class="row"><div class="swatch" style="background:#1a1a1a"></div>Black plastic mulch strip</div>
+  <div class="row"><div class="swatch" style="background:#7c5c3a"></div>Walking column (where dog walks)</div>
+  <div class="row"><div class="swatch" style="background:#fbb913"></div>Aggie robot dog (Unitree Go2)</div>
+  <div class="row"><div class="swatch" style="background:#3ddcff"></div>v2.0 detection bbox</div>
+  <div class="row"><div class="swatch" style="background:#ff5a5f"></div>Diseased-leaf flag</div>
+</div>
+
+<div id="status" class="panel">
+  <h3>LIVE TELEMETRY</h3>
+  <div class="k">Phase <b id="t_phase">—</b></div>
+  <div class="k">Plants scanned <b id="t_scanned">0 / 10</b></div>
+  <div class="k">Healthy <b id="t_healthy">0</b></div>
+  <div class="k">Diseased <b id="t_diseased">0</b></div>
+  <div class="k">Battery <b id="t_battery">100%</b></div>
+  <div class="k">Pass <b id="t_pass">left</b></div>
+  <div class="k" style="margin-top:6px;border-top:1px solid rgba(255,90,95,.25);padding-top:6px">
+    🚨 Flagged <b id="t_flagged" style="color:#ff5a5f">—</b>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="btnFull">🖥 Fullscreen</button>
+  <button id="btnReset">⟲ Reset</button>
+  <button id="btnView">📷 Camera</button>
+  <button id="btnSpeed">⏵ 2x</button>
+  <button id="btnPlay" class="primary">⏸ Pause</button>
+</div>
+
+<div id="narration" class="narration show"><span class="badge">SCOUT</span>Aggie starts the boustrophedon scan — left pass, then right pass.</div>
+
+<div id="pip">
+  <div class="pip-label">📸 AGGIE CAM · v2.0 ONLINE</div>
+  <canvas id="pipCanvas"></canvas>
+  <canvas id="pipBboxes"></canvas>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.158.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="prototype-scene.js"></script>
+</body>
+</html>

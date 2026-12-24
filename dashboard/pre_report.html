@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pre-detector report · Aggie</title>
+<link rel="stylesheet" href="/dashboard/dashboard.css">
+<style>
+  :root { --accent:#d4ff3a; --ink:#e8f0d8; --ink-2:#b6c3a0; --ink-dim:#7a8662; }
+  body {
+    background:#0d1017; color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, sans-serif;
+    margin:0; padding:24px;
+  }
+  h1 { color:var(--accent); margin:0 0 8px; }
+  .meta { color:var(--ink-dim); font-size:13px; margin-bottom:24px; }
+  .summary {
+    display:flex; gap:24px; margin-bottom:24px;
+    padding:18px; background:rgba(255,255,255,.04);
+    border-radius:8px; border:1px solid rgba(255,255,255,.08);
+  }
+  .stat { flex:1; }
+  .stat-num { font-size:32px; font-weight:700; }
+  .stat-lbl { font-size:11px; color:var(--ink-dim);
+              text-transform:uppercase; letter-spacing:.5px; }
+  .columns {
+    display:grid; grid-template-columns:1fr 1fr; gap:24px;
+  }
+  .col-head {
+    font-size:13px; font-weight:700; padding:8px 12px;
+    border-radius:4px; margin-bottom:12px;
+  }
+  .col-healthy .col-head { background:rgba(130,210,104,.20); color:#82d268; }
+  .col-diseased .col-head { background:rgba(255,159,107,.20); color:#ff9f6b; }
+  .col-skipped .col-head { background:rgba(120,120,120,.20); color:var(--ink-dim); }
+  .frames {
+    display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  }
+  .card {
+    background:rgba(0,0,0,.30); border-radius:6px;
+    border:1px solid rgba(255,255,255,.06); padding:8px;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .card img {
+    width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:3px;
+    background:rgba(255,255,255,.04);
+    cursor:zoom-in;
+  }
+  .card img:hover { outline:1px solid var(--accent); }
+  .card-meta {
+    display:flex; justify-content:space-between;
+    font-size:11px; font-family:'JetBrains Mono',monospace;
+    color:var(--ink-2);
+  }
+  .pager {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:18px;
+  }
+  .pager button {
+    background:rgba(212,255,58,.18); color:var(--accent);
+    border:1px solid rgba(212,255,58,.40); border-radius:4px;
+    padding:8px 14px; cursor:pointer;
+    font-family:'JetBrains Mono',monospace; font-size:12px;
+  }
+  .pager button:disabled { opacity:.30; cursor:not-allowed; }
+  .pager-info { color:var(--ink-dim); font-size:12px; }
+  a.back {
+    color:var(--accent); text-decoration:none; font-size:12px;
+    margin-bottom:12px; display:inline-block;
+  }
+  .empty { color:var(--ink-dim); font-style:italic; padding:24px;
+           text-align:center; }
+</style>
+</head>
+<body>
+<a class="back" href="/dashboard/#runs">← Back to scout runs</a>
+<h1>Pre-detector report</h1>
+<div class="meta" id="meta">Loading…</div>
+
+<div class="summary" id="summary"></div>
+
+<div class="columns">
+  <div class="col-healthy">
+    <div class="col-head">HEALTHY (<span id="healthyCount">0</span>)</div>
+    <div class="frames" id="healthyFrames"></div>
+  </div>
+  <div class="col-diseased">
+    <div class="col-head">SUSPECT / DISEASED (<span id="diseasedCount">0</span>)</div>
+    <div class="frames" id="diseasedFrames"></div>
+  </div>
+</div>
+
+<div class="pager">
+  <button id="prevBtn">‹ Prev</button>
+  <div class="pager-info" id="pagerInfo"></div>
+  <button id="nextBtn">Next ›</button>
+</div>
+
+<!-- Frames where Stage 1 didn't find a plant OR Stage 2 didn't run.
+     Kept visible so the user can verify nothing is silently dropped. -->
+<div class="col-skipped" style="margin-top:32px">
+  <div class="col-head">
+    NOT CLASSIFIED — no plant detected / decode error
+    (<span id="skippedCount">0</span>)
+  </div>
+  <div class="frames" id="skippedFrames"></div>
+</div>
+<div class="pager" id="skippedPager" style="display:none">
+  <button id="skipPrevBtn">‹ Prev</button>
+  <div class="pager-info" id="skipPagerInfo"></div>
+  <button id="skipNextBtn">Next ›</button>
+</div>
+
+<script>
+const PAGE_SIZE = 20;
+let _data = null;
+let _healthy = [];
+let _diseased = [];
+let _skipped = [];
+let _page = 0;
+let _skipPage = 0;
+
+function $(id) { return document.getElementById(id); }
+function qs(name) {
+  return new URLSearchParams(window.location.search).get(name);
+}
+
+async function load() {
+  const runId = qs('run');
+  if (!runId) {
+    $('meta').textContent = 'ERROR: ?run=<run_id> missing';
+    return;
+  }
+  const r = await fetch(`/api/runs/${encodeURIComponent(runId)}/pre_detector`);
+  if (!r.ok) {
+    $('meta').textContent = `ERROR: report not generated for run ${runId} — run it first from the dashboard.`;
+    return;
+  }
+  _data = await r.json();
+  if (_data.status !== 'ok') {
+    $('meta').textContent = `ERROR: ${_data.error || 'unknown'}`;
+    return;
+  }
+  _healthy  = _data.entries.filter(e => e.verdict === 'healthy');
+  _diseased = _data.entries.filter(e => e.verdict === 'suspect');
+  _skipped  = _data.entries.filter(e =>
+    e.verdict !== 'healthy' && e.verdict !== 'suspect');
+  render();
+}
+
+function render() {
+  const d = _data;
+  $('meta').innerHTML =
+    `Run <b>${d.run_id}</b> · <b>${d.scan_count}</b> scans · <b>${d.frame_count}</b> frames analyzed · ` +
+    `generated ${new Date(d.generated_at).toLocaleString()} · ` +
+    `<span style="color:var(--ink-dim)">elapsed ${d.elapsed_s}s</span>`;
+
+  $('summary').innerHTML = `
+    <div class="stat"><div class="stat-num">${d.scan_count}</div><div class="stat-lbl">Scans</div></div>
+    <div class="stat"><div class="stat-num">${d.frame_count}</div><div class="stat-lbl">Frames analyzed</div></div>
+    <div class="stat" style="color:#82d268"><div class="stat-num">${d.summary.healthy}</div><div class="stat-lbl">Healthy frames</div></div>
+    <div class="stat" style="color:#ff9f6b"><div class="stat-num">${d.summary.suspect}</div><div class="stat-lbl">Suspect frames</div></div>
+    <div class="stat" style="color:var(--ink-dim)"><div class="stat-num">${d.summary.no_plant}</div><div class="stat-lbl">No-plant frames</div></div>
+  `;
+  $('healthyCount').textContent = _healthy.length;
+  $('diseasedCount').textContent = _diseased.length;
+  $('skippedCount').textContent = _skipped.length;
+  renderPage();
+  renderSkipped();
+}
+
+function renderPage() {
+  const totalPages = Math.max(1, Math.ceil(Math.max(_healthy.length, _diseased.length) / PAGE_SIZE));
+  if (_page >= totalPages) _page = totalPages - 1;
+  if (_page < 0) _page = 0;
+
+  const s = _page * PAGE_SIZE;
+  const e = s + PAGE_SIZE;
+
+  $('healthyFrames').innerHTML = renderCards(_healthy.slice(s, e), 'healthy');
+  $('diseasedFrames').innerHTML = renderCards(_diseased.slice(s, e), 'diseased');
+  $('pagerInfo').textContent =
+    `Page ${_page + 1} of ${totalPages} · ` +
+    `H ${Math.min(e, _healthy.length)} / ${_healthy.length} · ` +
+    `D ${Math.min(e, _diseased.length)} / ${_diseased.length}`;
+  $('prevBtn').disabled = _page === 0;
+  $('nextBtn').disabled = _page >= totalPages - 1;
+}
+
+function renderSkipped() {
+  const pager = $('skippedPager');
+  if (!_skipped.length) {
+    $('skippedFrames').innerHTML = '<div class="empty">(none — all frames classified)</div>';
+    pager.style.display = 'none';
+    return;
+  }
+  const totalPages = Math.max(1, Math.ceil(_skipped.length / PAGE_SIZE));
+  if (_skipPage >= totalPages) _skipPage = totalPages - 1;
+  if (_skipPage < 0) _skipPage = 0;
+  const s = _skipPage * PAGE_SIZE;
+  const e = s + PAGE_SIZE;
+  $('skippedFrames').innerHTML = renderCards(_skipped.slice(s, e), 'skipped');
+  if (totalPages > 1) {
+    pager.style.display = '';
+    $('skipPagerInfo').textContent =
+      `Page ${_skipPage + 1} of ${totalPages} · ` +
+      `${Math.min(e, _skipped.length)} / ${_skipped.length}`;
+    $('skipPrevBtn').disabled = _skipPage === 0;
+    $('skipNextBtn').disabled = _skipPage >= totalPages - 1;
+  } else {
+    pager.style.display = 'none';
+  }
+}
+
+function renderCards(entries, kind) {
+  if (!entries.length) {
+    return '<div class="empty">(none)</div>';
+  }
+  return entries.map(e => {
+    const scan = e.scan && e.scan !== '.' ? e.scan : '(root)';
+    const frame = e.frame || '';
+    const label = frame ? `${scan} / ${frame}` : scan;
+    return `
+    <div class="card">
+      ${e.sample_frame
+        ? `<img src="${e.sample_frame}" alt="${label}">`
+        : '<div style="aspect-ratio:4/3;background:rgba(255,255,255,.04);border-radius:3px"></div>'}
+      <div class="card-meta">
+        <span style="color:var(--ink);font-size:10px;
+                     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+                     max-width:65%" title="${label}">${label}</span>
+        <span>${(e.confidence ?? 0).toFixed(2)}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+$('prevBtn').addEventListener('click', () => { _page--; renderPage(); });
+$('nextBtn').addEventListener('click', () => { _page++; renderPage(); });
+$('skipPrevBtn').addEventListener('click', () => { _skipPage--; renderSkipped(); });
+$('skipNextBtn').addEventListener('click', () => { _skipPage++; renderSkipped(); });
+
+// Click any card image → open in a lightbox modal showing the full
+// resolution. Backdrop click or Escape closes.
+document.addEventListener('click', (ev) => {
+  const img = ev.target.closest('.card img');
+  if (img) openLightbox(img.src, img.alt);
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') closeLightbox();
+});
+
+function openLightbox(src, caption) {
+  let box = document.getElementById('lightbox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'lightbox';
+    box.style.cssText =
+      'position:fixed;inset:0;background:rgba(0,0,0,.92);' +
+      'display:flex;flex-direction:column;align-items:center;' +
+      'justify-content:center;z-index:9999;padding:20px;cursor:zoom-out';
+    box.innerHTML = `
+      <img id="lightboxImg" style="max-width:100%;max-height:88vh;
+           border-radius:4px;box-shadow:0 12px 60px rgba(0,0,0,.65)">
+      <div id="lightboxCap"
+           style="margin-top:14px;color:#e8f0d8;
+                  font-family:'JetBrains Mono',monospace;font-size:13px">
+      </div>
+      <div style="position:absolute;top:16px;right:20px;color:#7a8662;
+                  font-size:13px;cursor:pointer" id="lightboxClose">
+        × close (Esc)
+      </div>`;
+    document.body.appendChild(box);
+    box.addEventListener('click', (ev) => {
+      // Only close on backdrop click, not on the image itself
+      if (ev.target.id !== 'lightboxImg') closeLightbox();
+    });
+  }
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightboxCap').textContent = caption || '';
+  box.style.display = 'flex';
+}
+
+function closeLightbox() {
+  const box = document.getElementById('lightbox');
+  if (box) box.style.display = 'none';
+}
+
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Inference backend (dashboard + mobile app)
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+websockets==13.1
+pydantic==2.9.2
+python-multipart>=0.0.9
+numpy>=1.26
+opencv-python-headless>=4.10
+pillow>=10.0
+onnxruntime-gpu>=1.18      # or onnxruntime for CPU-only machines
+ultralytics>=8.3
+torch>=2.3
+requests>=2.31
+# optional: SAM-2 mask refinement (AGGIE_SAM2_REFINE=1) and TensorRT engines
+# sam2 @ git+https://github.com/facebookresearch/sam2
+# tensorrt-cu12

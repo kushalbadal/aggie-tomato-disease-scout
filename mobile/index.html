@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a1410">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4ff3a' stroke-width='1.8'%3E%3Cpath d='M4 16 L4 10 L8 10 L8 6 L16 6 L16 10 L20 10 L20 16'/%3E%3Ccircle cx='7' cy='18' r='1.5'/%3E%3Ccircle cx='17' cy='18' r='1.5'/%3E%3Cpath d='M12 6 L12 3'/%3E%3C/svg%3E">
+<title>Aggie · Plant Doctor</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070f0a; --bg-2:#0b160f; --panel:#0f1d14; --panel-2:#14291b;
+  --ink:#eef4ea; --ink-2:#c2d2bb; --ink-dim:#7a8c74;
+  --line:#1b2c20; --line-2:#274535;
+  --accent:#d4ff3a; --accent-d:#b6e21f;
+  --ok:#4ade80; --bad:#ff5a5f; --warn:#ffb740; --pest:#ff9f6b;
+  --mono:'JetBrains Mono',monospace; --serif:'Instrument Serif',serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(900px 420px at 50% -10%, rgba(212,255,58,.07), transparent 60%),
+    linear-gradient(180deg,var(--bg-2),var(--bg));
+  color:var(--ink);font-family:'Inter',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;min-height:100dvh;
+  display:flex;flex-direction:column;
+}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding:16px 16px 40px;flex:1;display:flex;flex-direction:column}
+
+/* header */
+header{display:flex;align-items:center;gap:11px;padding:8px 2px 16px}
+.logo{width:40px;height:40px;border:1px solid var(--accent);border-radius:10px;display:grid;place-items:center;
+  background:radial-gradient(circle,rgba(212,255,58,.18),transparent 72%);flex-shrink:0}
+.brand{font-family:var(--serif);font-size:25px;line-height:1}
+.brand em{color:var(--accent);font-style:italic}
+.tag{font-family:var(--mono);font-size:9px;letter-spacing:2.4px;color:var(--ink-dim);text-transform:uppercase;margin-top:3px}
+.net{margin-left:auto;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9px;
+  letter-spacing:1px;color:var(--ink-dim);border:1px solid var(--line);border-radius:100px;padding:5px 9px}
+.net .dot{width:7px;height:7px;border-radius:50%;background:var(--ink-dim)}
+.net.ok{color:var(--ok);border-color:rgba(74,222,128,.35)} .net.ok .dot{background:var(--ok);box-shadow:0 0 7px var(--ok)}
+.net.bad{color:var(--bad);border-color:rgba(255,90,95,.4)} .net.bad .dot{background:var(--bad)}
+
+/* mode toggle */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--panel);border:1px solid var(--line-2);
+  border-radius:14px;padding:5px;margin-bottom:16px}
+.mode{border:none;background:transparent;color:var(--ink-2);cursor:pointer;border-radius:10px;
+  padding:12px 8px;font-family:'Inter';font-weight:600;font-size:14px;display:flex;flex-direction:column;
+  align-items:center;gap:5px;transition:background .15s,color .15s}
+.mode .ic{font-size:21px}
+.mode small{font-family:var(--mono);font-size:8.5px;letter-spacing:.6px;color:var(--ink-dim);text-transform:uppercase;font-weight:600}
+.mode.active{background:linear-gradient(180deg,#e2ff63,#c4ef22);color:#0a1408}
+.mode.active small{color:#123}
+
+/* capture card */
+.card{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line-2);border-radius:18px;overflow:hidden}
+.shot{position:relative;aspect-ratio:3/4;background:#000 center/cover no-repeat;display:flex;align-items:center;justify-content:center}
+.shot.empty{
+  background:
+    linear-gradient(rgba(212,255,58,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(212,255,58,.03) 1px,transparent 1px),#0a140d;
+  background-size:24px 24px,24px 24px,auto;
+}
+.shot img{width:100%;height:100%;object-fit:contain;display:none}
+.shot.has img{display:block}
+.shot canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hint{text-align:center;color:var(--ink-dim);padding:26px;line-height:1.7}
+.hint .big{font-family:var(--serif);font-style:italic;font-size:26px;color:var(--ink);display:block;margin-bottom:8px}
+.hint .em{font-family:var(--mono);font-size:11px;letter-spacing:.6px}
+.hint .em b{color:var(--accent)}
+/* HUD frame corners */
+.shot.empty::before,.shot.empty::after{content:"";position:absolute;width:26px;height:26px;border:2px solid rgba(212,255,58,.35)}
+.shot.empty::before{top:14px;left:14px;border-right:0;border-bottom:0;border-radius:5px 0 0 0}
+.shot.empty::after{bottom:14px;right:14px;border-left:0;border-top:0;border-radius:0 0 5px 0}
+
+/* verdict banner (overlaid on result image top) */
+.badge{position:absolute;left:12px;top:12px;right:12px;display:flex;align-items:center;gap:9px;
+  padding:10px 13px;border-radius:12px;backdrop-filter:blur(8px);z-index:3;
+  font-weight:700;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.badge .vic{font-size:19px}
+.badge.healthy{background:rgba(74,222,128,.92);color:#06210f}
+.badge.diseased{background:rgba(255,90,95,.94);color:#fff}
+.badge.suspicious,.badge.suspect{background:rgba(255,183,64,.94);color:#241400}
+.badge.no_data{background:rgba(122,140,116,.92);color:#0a140d}
+
+/* action buttons */
+.actions{display:flex;gap:10px;padding:14px}
+.btn{flex:1;border:none;border-radius:12px;padding:15px;font-family:'Inter';font-weight:700;font-size:15px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .05s,box-shadow .15s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(180deg,#e2ff63,#c4ef22);color:#0a1408;box-shadow:0 6px 18px rgba(212,255,58,.22)}
+.btn.ghost{background:var(--panel-2);color:var(--ink-2);border:1px solid var(--line-2)}
+.btn:disabled{opacity:.5;pointer-events:none}
+.btn.wide{width:100%}
+input[type=file]{display:none}
+
+/* result sections */
+.result{margin-top:16px;display:flex;flex-direction:column;gap:14px}
+.section{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line-2);border-radius:16px;padding:16px}
+.section h3{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;
+  display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.section h3::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.headline{font-family:var(--serif);font-size:27px;line-height:1.15;letter-spacing:-.2px;margin-bottom:6px}
+.headline.healthy{color:var(--ok)} .headline.diseased{color:var(--bad)}
+.headline.suspicious,.headline.suspect{color:var(--warn)} .headline.no_data{color:var(--ink-2)}
+.detail{color:var(--ink-2);font-size:14px;line-height:1.55}
+.confrow{display:flex;align-items:center;gap:10px;margin-top:12px}
+.conf-label{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
+.bar{flex:1;height:8px;background:#0a140d;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bar span{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent-d),var(--accent))}
+.conf-num{font-family:var(--mono);font-weight:700;font-size:13px;color:var(--accent)}
+
+.tx{display:flex;gap:11px;align-items:flex-start;color:var(--ink-2);font-size:14px;line-height:1.55}
+.tx .ic{font-size:18px;flex-shrink:0;margin-top:1px}
+
+/* leaf chips / class breakdown */
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:10px;background:#0a140d;
+  border:1px solid var(--line);font-size:13px}
+.chip .sw{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.chip .n{font-family:var(--mono);font-weight:700;color:var(--ink);margin-left:2px}
+.sw.healthy{background:var(--ok)} .sw.disease{background:var(--bad)} .sw.suspect{background:var(--warn)} .sw.pest{background:var(--pest)}
+
+/* probability list (leaf mode) */
+.prob{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.prob:last-child{margin-bottom:0}
+.prob .nm{font-size:13px;width:38%;color:var(--ink-2)}
+.prob .pbar{flex:1;height:9px;background:#0a140d;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.prob .pbar span{display:block;height:100%;background:linear-gradient(90deg,#3a6b2e,var(--ok))}
+.prob.top .pbar span{background:linear-gradient(90deg,var(--accent-d),var(--accent))}
+.prob .pv{font-family:var(--mono);font-size:12px;color:var(--ink-2);width:44px;text-align:right}
+
+.meta{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.6px;text-align:center;padding-top:4px}
+
+/* spinner */
+.loading{display:flex;flex-direction:column;align-items:center;gap:14px;padding:34px;color:var(--ink-2)}
+.spin{width:42px;height:42px;border:3px solid var(--line-2);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.loading .lbl{font-family:var(--mono);font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--ink-dim)}
+
+.err{background:rgba(255,90,95,.1);border:1px solid rgba(255,90,95,.4);color:#ffb3b5;border-radius:12px;
+  padding:14px;font-size:14px;line-height:1.5;margin-top:14px}
+.footnote{text-align:center;color:var(--ink-dim);font-size:11px;line-height:1.6;margin-top:22px;padding:0 10px}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#d4ff3a" stroke-width="1.6">
+        <path d="M4 16 L4 10 L8 10 L8 6 L16 6 L16 10 L20 10 L20 16"/>
+        <circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/><path d="M12 6 L12 3"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand">Agg<em>ie</em></div>
+      <div class="tag">Plant Doctor</div>
+    </div>
+    <div class="net" id="net"><span class="dot"></span><span id="netTxt">checking…</span></div>
+  </header>
+
+  <!-- mode toggle -->
+  <div class="modes" id="modes">
+    <button class="mode active" data-mode="plant"><span class="ic">🌿</span>Whole plant<small>full diagnosis</small></button>
+    <button class="mode" data-mode="leaf"><span class="ic">🍃</span>Single leaf<small>quick check</small></button>
+  </div>
+
+  <!-- capture card -->
+  <div class="card">
+    <div class="shot empty" id="shot">
+      <div class="hint" id="hint">
+        <span class="big" id="hintBig">Snap a plant</span>
+        <span class="em">Fill the frame with the <b>whole plant</b>.<br>Good light, steady hands.</span>
+      </div>
+      <img id="preview" alt="">
+      <canvas id="overlay"></canvas>
+      <div class="badge hidden" id="badge"><span class="vic" id="badgeIc"></span><span id="badgeTxt"></span></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="takeBtn">📷 Take photo</button>
+      <button class="btn ghost" id="pickBtn">🖼️ Gallery</button>
+    </div>
+    <div class="actions" style="padding-top:0">
+      <button class="btn primary wide hidden" id="diagnoseBtn">🔬 Diagnose</button>
+    </div>
+  </div>
+
+  <input type="file" id="camInput" accept="image/*" capture="environment">
+  <input type="file" id="fileInput" accept="image/*">
+
+  <!-- result -->
+  <div class="result hidden" id="result"></div>
+
+  <div class="footnote">
+    Aggie diagnoses tomato leaves for 9 common diseases + healthy.<br>
+    Results are guidance, not a substitute for an agronomist.
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+// Sent on every API call so ngrok's free-tier browser-warning page never
+// intercepts a diagnosis request.
+const NG = {'ngrok-skip-browser-warning':'1'};
+let mode = 'plant';
+let fileBlob = null;      // the chosen/captured image (resized JPEG blob)
+let previewURL = null;
+
+/* ---- backend health ---- */
+async function ping(){
+  try{
+    const r = await fetch('/api/health',{cache:'no-store',headers:NG});
+    const d = await r.json();
+    $('#net').className = 'net ok'; $('#netTxt').textContent = 'ready';
+  }catch(e){ $('#net').className='net bad'; $('#netTxt').textContent='offline'; }
+}
+ping(); setInterval(ping, 15000);
+
+/* ---- mode toggle ---- */
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); mode = b.dataset.mode;
+  $('#hintBig').textContent = mode==='plant' ? 'Snap a plant' : 'Snap a leaf';
+  $('#hint').querySelector('.em').innerHTML = mode==='plant'
+    ? 'Fill the frame with the <b>whole plant</b>.<br>Good light, steady hands.'
+    : 'Fill the frame with <b>one leaf</b>, flat and in focus.<br>Plain background helps.';
+  resetShot();
+}));
+
+/* ---- image picking + client-side resize ---- */
+$('#takeBtn').addEventListener('click',()=>$('#camInput').click());
+$('#pickBtn').addEventListener('click',()=>$('#fileInput').click());
+$('#camInput').addEventListener('change',e=>handleFile(e.target.files[0]));
+$('#fileInput').addEventListener('change',e=>handleFile(e.target.files[0]));
+
+async function handleFile(f){
+  if(!f) return;
+  clearResult();
+  const resized = await resizeImage(f, 1280, 0.85);
+  fileBlob = resized;
+  if(previewURL) URL.revokeObjectURL(previewURL);
+  previewURL = URL.createObjectURL(resized);
+  const img = $('#preview'); img.src = previewURL;
+  $('#shot').classList.add('has'); $('#shot').classList.remove('empty');
+  $('#hint').classList.add('hidden');
+  $('#diagnoseBtn').classList.remove('hidden');
+  $('#badge').classList.add('hidden');
+  clearOverlay();
+}
+
+function resizeImage(file, maxSide, quality){
+  return new Promise(res=>{
+    const img = new Image();
+    img.onload = ()=>{
+      let {width:w, height:h} = img;
+      const s = Math.min(1, maxSide/Math.max(w,h));
+      w = Math.round(w*s); h = Math.round(h*s);
+      const c = document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      c.toBlob(b=>res(b||file),'image/jpeg',quality);
+    };
+    img.onerror = ()=>res(file);
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function resetShot(){
+  fileBlob=null; if(previewURL){URL.revokeObjectURL(previewURL);previewURL=null;}
+  $('#preview').src=''; $('#shot').classList.remove('has'); $('#shot').classList.add('empty');
+  $('#hint').classList.remove('hidden'); $('#diagnoseBtn').classList.add('hidden');
+  $('#badge').classList.add('hidden'); clearOverlay(); clearResult();
+}
+function clearResult(){ $('#result').classList.add('hidden'); $('#result').innerHTML=''; }
+function clearOverlay(){ const c=$('#overlay'); const x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height); lastOverlay=null; }
+
+/* ---- diagnose ---- */
+$('#diagnoseBtn').addEventListener('click', diagnose);
+async function diagnose(){
+  if(!fileBlob) return;
+  $('#diagnoseBtn').disabled = true;
+  const res = $('#result'); res.classList.remove('hidden');
+  res.innerHTML = `<div class="section"><div class="loading">
+      <div class="spin"></div>
+      <div class="lbl">${mode==='plant'?'Segmenting leaves · classifying':'Classifying leaf'}…</div>
+    </div></div>`;
+  const fd = new FormData(); fd.append('file', fileBlob, 'photo.jpg');
+  try{
+    const r = await fetch(`/api/diagnose/${mode}`, {method:'POST', body:fd, headers:NG});
+    const d = await r.json();
+    if(d.status!=='ok'){ throw new Error(d.error||'diagnosis failed'); }
+    mode==='plant' ? renderPlant(d) : renderLeaf(d);
+  }catch(e){
+    res.innerHTML = `<div class="err">⚠️ ${e.message}. Check the connection and try again — or move closer and re-shoot.</div>`;
+  }finally{
+    $('#diagnoseBtn').disabled = false;
+  }
+}
+
+/* ---- verdict badge over the photo ---- */
+function showBadge(verdict, text){
+  const b=$('#badge'); b.className='badge '+verdict;
+  const ic={healthy:'✅',diseased:'⚠️',suspicious:'❓',suspect:'❓',no_data:'🔍'}[verdict]||'🔍';
+  $('#badgeIc').textContent=ic; $('#badgeTxt').textContent=text;
+  b.classList.remove('hidden');
+}
+
+/* ---- draw the plant contour + leaf polygons over the photo (plant mode) ---- */
+const CAT_COLOR={healthy:'#4ade80',disease:'#ff5a5f',suspect:'#ffb740',pest:'#ff9f6b'};
+const PLANT_COL='#3ddcff';
+let lastOverlay=null;   // {plantPolygon, leaves} — for redraw on resize/rotate
+function poly(x, pts, r){ x.beginPath();
+  pts.forEach((pt,i)=>{ const px=pt.x*r.width, py=pt.y*r.height; i?x.lineTo(px,py):x.moveTo(px,py); });
+  x.closePath(); }
+function drawOverlay(plantPolygon, leaves){
+  const img=$('#preview'), c=$('#overlay');
+  if(!img.naturalWidth) return;
+  // size canvas to the rendered photo, not the <img> box — object-fit:contain
+  // letterboxes landscape photos, so the box is taller than the picture
+  const b=img.getBoundingClientRect(), p=img.parentElement.getBoundingClientRect();
+  const s=Math.min(b.width/img.naturalWidth, b.height/img.naturalHeight);
+  const r={width:img.naturalWidth*s, height:img.naturalHeight*s};
+  r.left=b.left+(b.width-r.width)/2; r.top=b.top+(b.height-r.height)/2;
+  c.width=r.width; c.height=r.height; c.style.left=(r.left-p.left)+'px'; c.style.top=(r.top-p.top)+'px';
+  c.style.width=r.width+'px'; c.style.height=r.height+'px';
+  const x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height);
+  // 1) plant boundary (Stage 1), drawn UNDER the leaves — dashed cyan
+  if(plantPolygon && plantPolygon.length>=3){
+    poly(x, plantPolygon, r);
+    x.lineWidth=Math.max(2, r.width*0.008);
+    x.setLineDash([r.width*0.022, r.width*0.014]);
+    x.fillStyle='rgba(61,220,255,.08)'; x.fill();
+    x.strokeStyle=PLANT_COL; x.stroke();
+    x.setLineDash([]);
+  }
+  // 2) each diagnosed leaf, colored by category, on top
+  x.lineWidth=Math.max(1.5, r.width*0.004);
+  (leaves||[]).forEach(l=>{
+    const pts=l.polygon||[]; if(pts.length<3) return;
+    const col=CAT_COLOR[l.category]||'#d4ff3a';
+    poly(x, pts, r);
+    x.strokeStyle=col; x.fillStyle=col+'33'; x.fill(); x.stroke();
+  });
+  lastOverlay={plantPolygon, leaves};
+}
+
+/* ---- render: whole plant ---- */
+function renderPlant(d){
+  showBadge(d.verdict, d.headline);
+  setTimeout(()=>drawOverlay(d.plant_polygon, d.leaves), 60);
+  const conf = Math.round((d.confidence||0)*100);
+  const legend = `<div class="section" style="padding:12px 16px">
+    <div style="display:flex;flex-wrap:wrap;gap:13px;font-size:12px;color:var(--ink-2);align-items:center">
+      <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:16px;border-top:2px dashed #3ddcff"></span>Plant outline${d.plant_conf?` (${Math.round(d.plant_conf*100)}%)`:''}</span>
+      <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:11px;height:11px;border-radius:3px;background:#4ade80"></span>healthy leaf</span>
+      <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:11px;height:11px;border-radius:3px;background:#ff5a5f"></span>diseased</span>
+      <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:11px;height:11px;border-radius:3px;background:#ffb740"></span>uncertain</span>
+    </div>
+    <div style="color:var(--ink-dim);font-size:11px;margin-top:8px">${d.plant_found
+      ? 'Leaves are segmented &amp; diagnosed <b>inside the plant outline</b> only.'
+      : 'No plant outline found — diagnosed the whole frame. Step back so the plant fills the shot.'}</div>
+  </div>`;
+  let classesHtml='';
+  if(d.classes && d.classes.length){
+    classesHtml = `<div class="section"><h3>Leaf breakdown · ${d.n_leaves} leaves</h3>
+      <div class="chips">${d.classes.map(c=>`
+        <div class="chip"><span class="sw ${catOf(c.name)}"></span>${c.pretty}<span class="n">×${c.n}</span></div>`).join('')}</div></div>`;
+  }
+  const confHtml = (d.label && d.label!=='healthy' && d.confidence>0) ? `
+    <div class="confrow"><span class="conf-label">Confidence</span>
+      <div class="bar"><span style="width:${conf}%"></span></div>
+      <span class="conf-num">${conf}%</span></div>` : '';
+  const txHtml = d.treatment ? `<div class="section"><h3>What to do</h3>
+      <div class="tx"><span class="ic">🩺</span><span>${d.treatment}</span></div></div>` : '';
+  // Stage 2 pre-detector — fast binary triage (independent of the full cascade)
+  let preHtml = '';
+  if(d.prescreen){
+    const pv = d.prescreen.verdict, pc = Math.round((d.prescreen.confidence||0)*100);
+    const ph = pv==='healthy';
+    const agree = (ph === (d.verdict==='healthy'));
+    preHtml = `<div class="section" style="padding:13px 16px">
+      <h3>Stage 2 · Quick screen</h3>
+      <div style="display:flex;align-items:center;gap:11px">
+        <span style="font-size:22px">${ph?'✅':'⚠️'}</span>
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:15px;color:${ph?'var(--ok)':'var(--warn)'}">
+            ${ph?'Looks healthy':'Needs a closer look'}</div>
+          <div style="font-size:12px;color:var(--ink-dim)">fast binary triage · ${pc}% confident</div>
+        </div>
+      </div>
+      ${agree?'':'<div style="font-size:11px;color:var(--warn);margin-top:9px;line-height:1.5">↳ Differs from the detailed diagnosis below — trust the full result, but a re-scan is worthwhile.</div>'}
+    </div>`;
+  }
+  $('#result').innerHTML = `
+    <div class="section">
+      <h3>Diagnosis</h3>
+      <div class="headline ${d.verdict}">${d.headline}</div>
+      <div class="detail">${d.detail||''}</div>
+      ${confHtml}
+    </div>
+    ${preHtml}
+    ${legend}
+    ${classesHtml}
+    ${txHtml}
+    <div class="meta">Stage 2 screen + full diagnosis · ${d.plant_found?'inside plant outline · ':''}${d.n_leaves} leaves · ${d.elapsed_s}s</div>`;
+}
+function catOf(name){
+  if(name==='healthy') return 'healthy';
+  return 'disease';   // classes[] only lists disease/healthy names here
+}
+
+/* ---- render: single leaf ---- */
+function renderLeaf(d){
+  clearOverlay();   // single-leaf mode has no polygon overlay
+  showBadge(d.verdict||'no_data', d.headline);
+  const conf=Math.round((d.confidence||0)*100);
+  const probs=(d.probs||[]).map((p,i)=>`
+    <div class="prob ${i===0?'top':''}"><span class="nm">${p.pretty}</span>
+      <div class="pbar"><span style="width:${Math.round(p.p*100)}%"></span></div>
+      <span class="pv">${Math.round(p.p*100)}%</span></div>`).join('');
+  const txHtml = d.treatment ? `<div class="section"><h3>What to do</h3>
+      <div class="tx"><span class="ic">🩺</span><span>${d.treatment}</span></div></div>` : '';
+  $('#result').innerHTML = `
+    <div class="section">
+      <h3>Diagnosis</h3>
+      <div class="headline ${d.verdict}">${d.headline}</div>
+      <div class="detail">Classifier's top call: <b style="color:var(--ink)">${d.label_pretty}</b>.</div>
+      <div class="confrow"><span class="conf-label">Confidence</span>
+        <div class="bar"><span style="width:${conf}%"></span></div>
+        <span class="conf-num">${conf}%</span></div>
+    </div>
+    <div class="section"><h3>All classes</h3>${probs}</div>
+    ${txHtml}
+    <div class="meta">single-leaf classifier · ${d.elapsed_s}s</div>`;
+}
+
+// keep the overlay aligned to the photo on rotation / viewport change
+window.addEventListener('resize',()=>{ if(lastOverlay) drawOverlay(lastOverlay.plantPolygon, lastOverlay.leaves); });
+</script>
+</body>
+</html>

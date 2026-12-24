@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aggie · Scout Runs &amp; Reports</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060d0a; --bg-2:#0a1410; --panel:#0f1b16; --panel-2:#13231d;
+  --ink:#eef4ea; --ink-2:#c0d0bb; --ink-dim:#7a8c78;
+  --line:#1a2a22; --line-2:#233a2e;
+  --accent:#d4ff3a; --accent-dim:#8fa82a;
+  --danger:#ff5a5f; --ok:#4ade80;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;
+  -webkit-font-smoothing:antialiased;min-height:100vh;
+}
+
+.nav{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px 28px;border-bottom:1px solid var(--line);
+  background:rgba(10,20,16,.95);position:sticky;top:0;z-index:30;
+}
+.nav-brand{display:flex;align-items:center;gap:12px}
+.nav-logo{
+  width:34px;height:34px;border:1px solid var(--accent);border-radius:2px;
+  display:grid;place-items:center;
+  background:radial-gradient(circle,rgba(212,255,58,.15),transparent 70%);
+}
+.nav-name{font-family:'Instrument Serif',serif;font-size:22px;letter-spacing:-.3px}
+.nav-name em{color:var(--accent);font-style:italic}
+.nav-tag{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ink-dim);letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+.nav-links{display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px}
+.nav-link{
+  color:var(--ink-2);text-decoration:none;padding:6px 12px;
+  border:1px solid var(--line);border-radius:3px;background:var(--panel);
+  text-transform:uppercase;
+}
+.nav-link:hover{border-color:var(--accent);color:var(--accent)}
+.nav-link.active{background:var(--accent);color:#0a0a0a;border-color:var(--accent)}
+
+.page{
+  max-width:1200px;margin:0 auto;padding:28px;
+  display:flex;flex-direction:column;gap:18px;
+}
+
+.section-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--line);
+}
+.section-title{
+  font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:2px;
+  color:var(--accent);text-transform:uppercase;font-weight:600;
+  display:flex;align-items:center;gap:8px;
+}
+.section-title::before{content:"";width:5px;height:5px;background:var(--accent);border-radius:50%;box-shadow:0 0 6px var(--accent)}
+.section-meta{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ink-dim);letter-spacing:1.5px}
+
+.history-panel{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:18px}
+.history-btn{
+  padding:8px 14px;background:var(--panel-2);color:var(--ink-2);
+  border:1px solid var(--line);border-radius:3px;cursor:pointer;
+  font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;
+}
+.history-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+.page-intro{
+  font-size:12px;color:var(--ink-dim);line-height:1.6;
+  padding:10px 14px;background:var(--panel);border:1px solid var(--line);
+  border-radius:3px;
+}
+.page-intro b{color:var(--ink-2)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#d4ff3a" stroke-width="1.6">
+        <path d="M4 16 L4 10 L8 10 L8 6 L16 6 L16 10 L20 10 L20 16"/>
+        <circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>
+        <path d="M12 6 L12 3"/>
+      </svg>
+    </div>
+    <div>
+      <div class="nav-name">Agg<em>ie</em></div>
+      <div class="nav-tag">Scout Runs &amp; Reports</div>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a class="nav-link" href="/dashboard/">Dashboard</a>
+    <a class="nav-link active" href="/dashboard/runs.html">Scout Runs</a>
+    <a class="nav-link" href="/dashboard/map.html">Map</a>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="page-intro">
+    Completed scout runs (frames saved under <code>scans/</code> on the robot host).
+    Each run can be processed two ways:
+    <b style="color:#82d268">Pre-detector</b> &mdash; fast Stage-2 triage;
+    <b style="color:#ff9f6b">Full diagnosis</b> &mdash; slow, runs the full cascade.
+    Reports are cached on disk &mdash; click <b>Do again</b> to regenerate.
+  </div>
+
+  <div class="section-head">
+    <div class="section-title">Scout Runs</div>
+    <div class="section-meta">
+      <button class="history-btn" id="runsRefreshBtn">↻ Refresh</button>
+    </div>
+  </div>
+  <div class="history-panel"
+       style="font-family:'JetBrains Mono',monospace;font-size:12px">
+    <div id="runsList" style="display:flex;flex-direction:column;gap:8px">
+      <div style="color:var(--ink-dim);font-size:11px">Loading runs…</div>
+    </div>
+    <div id="runsResult"
+         style="margin-top:14px;font-size:11px;color:var(--ink-2);
+                background:rgba(0,0,0,.30);border-radius:4px;
+                padding:8px;display:none"></div>
+  </div>
+</div>
+
+<script src="runs.js"></script>
+</body>
+</html>
